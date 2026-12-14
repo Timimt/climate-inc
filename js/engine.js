@@ -219,6 +219,27 @@
     };
   }
 
+  function regionEffectText(action, multiplier, boost) {
+    const m = (multiplier || 1) * (boost || 1);
+    const e = action.effect || {};
+    const labels = [
+      ['preparedness', '防災'],
+      ['risk', '風險'],
+      ['resilience', '韌性'],
+      ['carbon', '碳排'],
+      ['stability', '穩定'],
+      ['economy', '經濟']
+    ];
+    const parts = [];
+    for (const [key, label] of labels) {
+      const v = (e[key] || 0) * m;
+      if (!v) continue;
+      const n = Math.abs(v).toFixed(1).replace(/\.0$/, '');
+      parts.push(`${label} ${v > 0 ? '+' : '−'}${n}`);
+    }
+    return parts.join('・');
+  }
+
   function canInvestRegion(state, regionId, actionId) {
     const a = actionById(actionId);
     if (!a) return { ok: false, reason: '未知行動' };
@@ -250,7 +271,7 @@
     if (e.stability) state.stability += e.stability * cost.multiplier * boost;
     clampState(state);
     addLog(state, 'region', `區域投資：${regionById(regionId).name}・${a.name}`,
-      `投入 ${cost.funds} 資金，${a.effectText}`);
+      `投入 ${cost.funds} 資金，${regionEffectText(a, cost.multiplier, boost)}`);
     return { ok: true, action: a, cost: cost.funds };
   }
 
@@ -875,7 +896,7 @@
     newGame, clone, indicators, phaseIndexForYear, phaseForYear,
     aggregateEffects, techsAvailable, canResearch, research,
     canEnactPolicy, enactPolicy, policyCount, policyById,
-    regionActionCost, canInvestRegion, investRegion, actionById,
+    regionActionCost, regionEffectText, canInvestRegion, investRegion, actionById,
     applyPhysics, incomeFor, incomeBreakdown, snapshot, addLog,
     eventForYear, eventInfo, resolveEvent, eventDamageReduction, optionAvailable,
     endYear, checkCollapse, projectRisk, forecastBand,

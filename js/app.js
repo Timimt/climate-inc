@@ -13,6 +13,7 @@
   const SFX = (() => {
     let ctx = null;
     let enabled = true;
+    const LEVEL = 3.4;
     try { enabled = localStorage.getItem(SOUND_KEY) !== 'off'; } catch (e) { /* ignore */ }
 
     function ensure() {
@@ -36,7 +37,7 @@
       osc.frequency.setValueAtTime(freq, at);
       if (to && to !== freq) osc.frequency.exponentialRampToValueAtTime(Math.max(30, to), at + dur);
       amp.gain.setValueAtTime(0.0001, at);
-      amp.gain.exponentialRampToValueAtTime(Math.max(0.0002, gain || 0.02), at + 0.012);
+      amp.gain.exponentialRampToValueAtTime(Math.max(0.0002, (gain || 0.02) * LEVEL), at + 0.012);
       amp.gain.exponentialRampToValueAtTime(0.0001, at + dur);
       osc.connect(amp).connect(ac.destination);
       osc.start(at);
@@ -61,7 +62,7 @@
       filter.frequency.exponentialRampToValueAtTime(Math.max(60, to), at + dur);
       const amp = ac.createGain();
       amp.gain.setValueAtTime(0.0001, at);
-      amp.gain.exponentialRampToValueAtTime(gain, at + 0.06);
+      amp.gain.exponentialRampToValueAtTime(gain * LEVEL, at + 0.06);
       amp.gain.exponentialRampToValueAtTime(0.0001, at + dur);
       src.connect(filter).connect(amp).connect(ac.destination);
       src.start(at);
@@ -69,6 +70,7 @@
 
     return {
       get enabled() { return enabled; },
+      get state() { return ctx ? ctx.state : 'none'; },
       unlock() { if (enabled) ensure(); },
       toggle() {
         enabled = !enabled;
@@ -81,20 +83,22 @@
       success() { tone(520, 660, 0.09, 'triangle', 0.022); tone(780, 980, 0.12, 'sine', 0.018, 0.07); },
       error() { tone(180, 120, 0.14, 'square', 0.018); },
       alert() {
-        tone(64, 38, 0.9, 'sine', 0.03, 0);
-        tone(55, 55, 2.7, 'sine', 0.009, 0.05);
-        tone(82.5, 82.5, 2.7, 'triangle', 0.005, 0.05);
-        noise(1.7, 0.0065, 180, 1400, 0.15);
+        tone(110, 62, 0.95, 'sine', 0.05, 0);
+        tone(55, 55, 2.7, 'sine', 0.012, 0.05);
+        tone(164, 164, 2.7, 'triangle', 0.013, 0.05);
+        tone(246, 196, 0.5, 'triangle', 0.025, 0.18);
+        noise(1.7, 0.013, 220, 1600, 0.15);
         [0.35, 0.75, 1.15, 1.55, 1.95, 2.35].forEach((d, i) => {
-          tone(i % 2 ? 1046 : 880, i % 2 ? 1046 : 880, 0.028, 'triangle', 0.0022, d);
+          tone(i % 2 ? 1568 : 1320, i % 2 ? 1568 : 1320, 0.04, 'triangle', 0.012, d);
         });
-        tone(196, 174, 0.35, 'triangle', 0.009, 1.15);
-        tone(58, 40, 0.55, 'sine', 0.028, 2.35);
+        tone(330, 196, 0.55, 'triangle', 0.03, 1.15);
+        tone(72, 46, 0.55, 'sine', 0.035, 2.35);
       },
       year() { tone(240, 180, 0.2, 'triangle', 0.022); },
       ending() { [392, 523, 659, 784].forEach((f, i) => tone(f, f, 0.22, 'sine', 0.018, i * 0.09)); }
     };
   })();
+  window.__climateSFX = SFX;
 
   const $ = (sel, root) => (root || document).querySelector(sel);
   const $$ = (sel, root) => Array.from((root || document).querySelectorAll(sel));
@@ -198,6 +202,8 @@
     $('#reportRoot').addEventListener('click', onReportClick);
     document.addEventListener('keydown', onKeyDown);
     document.addEventListener('pointerdown', () => SFX.unlock(), { once: true });
+    document.addEventListener('keydown', () => SFX.unlock(), { once: true });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) SFX.unlock(); });
     document.addEventListener('click', (e) => {
       const b = e.target.closest('button');
       if (b && !b.disabled && b.id !== 'soundBtn') SFX.click();
@@ -1257,3 +1263,4 @@
   /* ------------------------------ start ------------------------------ */
   document.addEventListener('DOMContentLoaded', init);
 })();
+

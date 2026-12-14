@@ -609,13 +609,19 @@
     const r = state.regions[ui.selectedRegion];
     const def = E.regionById(ui.selectedRegion);
     const sel = D.REGIONS.map((x) => `<button class="${x.id === ui.selectedRegion ? 'on' : ''}" data-region-select="${x.id}" style="--risk-c:${C.riskColor(state.regions[x.id].risk)}"><i></i>${x.name}</button>`).join('');
+    const policyBoost = 1 + E.aggregateEffects(state).policyBoost;
     let actions = '';
     for (const a of D.REGION_ACTIONS) {
       const c = E.regionActionCost(state, ui.selectedRegion, a.id);
       const can = E.canInvestRegion(state, ui.selectedRegion, a.id);
+      const effectScale = c.multiplier * policyBoost;
+      const effectText = E.regionEffectText(a, c.multiplier, policyBoost);
+      const scaleNote = (c.count > 0 || policyBoost !== 1)
+        ? `<span class="diminish">（${c.count > 0 ? `此區域第 ${c.count + 1} 次・` : ''}實際效果 ×${effectScale.toFixed(2)}）</span>`
+        : '';
       actions += `<div class="action-card">
         <div class="action-top"><span class="glyph">${a.glyph}</span><b>${a.name}</b><span class="action-cost">$${c.funds}</span></div>
-        <p>${a.effectText}${c.count > 0 ? `<span class="diminish">（第 ${c.count + 1} 次，報酬遞減）</span>` : ''}</p>
+        <p>${effectText}${scaleNote}</p>
         <div class="action-bottom">
           <span class="action-return">${def.name} · 立即生效</span>
           <button class="btn btn-sm ${can.ok ? 'btn-primary' : 'btn-ghost'}" data-region-action="${a.id}" ${can.ok ? '' : 'disabled'}>${can.ok ? '投資' : can.reason}</button>
@@ -1263,4 +1269,3 @@
   /* ------------------------------ start ------------------------------ */
   document.addEventListener('DOMContentLoaded', init);
 })();
-

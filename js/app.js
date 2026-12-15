@@ -111,7 +111,7 @@
   let ui = {
     tab: 'tech', techCat: 'forecast', selectedRegion: 'asia',
     scenario: 'current', yearStart: null, eventInfo: null,
-    treeOpen: false, advisorKind: 'overview', lastNewsFlash: null
+    treeOpen: false, advisorKind: 'overview', lastNewsFlash: null, emergencyTechId: null
   };
   let mapBuilt = false;
   let newsFlashTimer = null;
@@ -222,7 +222,7 @@
     ui = {
       tab: 'tech', techCat: 'forecast', selectedRegion: 'asia',
       scenario: 'current', yearStart: E.indicators(state), eventInfo: null,
-      treeOpen: false, advisorKind: 'overview', lastNewsFlash: null
+      treeOpen: false, advisorKind: 'overview', lastNewsFlash: null, emergencyTechId: null
     };
 
     const boot = $('#boot');
@@ -575,7 +575,7 @@
       </div>`;
     }
     const cats = D.TECH_CATS.map((c) => `<button class="cat-tab ${c.id === cat.id ? 'active' : ''}" data-cat="${c.id}" style="--cat-c:${c.color}"><span class="glyph">${c.glyph}</span>${c.name}</button>`).join('');
-    return `<div class="section-label"><span>RESEARCH / ${cat.en}</span><button class="link-btn" data-tree-open>完整科技樹 →</button></div>
+    return `${pendingEventHTML()}<div class="section-label"><span>RESEARCH / ${cat.en}</span><button class="link-btn" data-tree-open>完整科技樹 →</button></div>
       <div class="cat-tabs">${cats}</div>
       <div class="tech-list">${cards}</div>`;
   }
@@ -657,8 +657,10 @@
     if (cat) { ui.techCat = cat.dataset.cat; SFX.tab(); renderRight(true); return; }
     const region = e.target.closest('[data-region-select]');
     if (region) { selectRegion(region.dataset.regionSelect); return; }
+    const returnEvent = e.target.closest('[data-return-event]');
+    if (returnEvent) { openCurrentEvent(); return; }
     const tree = e.target.closest('[data-tree-open]');
-    if (tree) return openTechTree();
+    if (tree) { ui.emergencyTechId = null; return openTechTree(); }
   }
 
   function doResearch(id) {
@@ -752,6 +754,48 @@
     playNewsFlash(ev, open);
   }
 
+  function pendingEventHTML() {
+    if (!state || !state.currentEvent) return '';
+    const ev = E.eventForYear(state.year) || D.EVENTS.find((x) => x.id === state.currentEvent);
+    if (!ev) return '';
+    return `<div class="pending-event-banner">
+      <span class="peb-kicker">EVENT PENDING</span>
+      <b>${esc(ev.title)}</b>
+      <small>事件尚未處理；可先完成研發，再返回這裡決策。</small>
+      <button type="button" class="btn btn-sm btn-primary" data-return-event>返回事件決策</button>
+    </div>`;
+  }
+
+  function damageBand(total) {
+    const m = Number(total) || 0;
+    if (m >= 0.75) return { key: 'low', label: '低' };
+    if (m >= 0.50) return { key: 'medium', label: '中' };
+    return { key: 'high', label: '高' };
+  }
+
+  function emergencyResearchGap(techId, opt) {
+    const tech = E.techById(techId);
+    if (!tech) return null;
+    const missingPrereq = tech.requires.filter((r) => !state.techs.includes(r));
+    const shortfalls = [];
+    if (state.ap < 1) shortfalls.push('行動點不足（需 1 AP）');
+    if (state.funds < tech.cost.funds) shortfalls.push(`資金不足（尚缺 $${tech.cost.funds - state.funds}）`);
+    if (state.research < tech.cost.research) shortfalls.push(`科研點不足（尚缺 ${tech.cost.research - state.research}）`);
+    const post = [];
+    if (missingPrereq.length === 0 && shortfalls.length === 0) {
+      const c = opt.cost || {};
+      const fundsAfter = state.funds - tech.cost.funds;
+      const researchAfter = state.research - tech.cost.research;
+      if ((c.funds || 0) > fundsAfter) post.push(`資金仍缺 $${(c.funds || 0) - fundsAfter}`);
+      if ((c.research || 0) > researchAfter) post.push(`科研點仍缺 ${(c.research || 0) - researchAfter}`);
+      if ((c.cooperation || 0) > state.cooperation) post.push(`國際合作仍缺 ${(c.cooperation || 0) - state.cooperation}`);
+    }
+    return {
+      tech, missingPrereq, shortfalls, post,
+      ready: missingPrereq.length === 0 && shortfalls.length === 0 && post.length === 0
+    };
+  }
+
   function eventModalHTML(ev, info) {
     const sevClass = ev.severity.includes('全球') || ev.severity.includes('文明') || ev.severity.includes('最終') ? 'sev-global' : ev.severity.includes('極高') || ev.severity.includes('臨界') ? 'sev-critical' : 'sev-high';
     const region = ev.region === 'global' ? '全球' : E.regionById(ev.region).name;
@@ -764,17 +808,46 @@
       if (c.funds) costs.push(`<span>$${c.funds}</span>`);
       if (c.cooperation) costs.push(`<span class="coop">🤝${c.cooperation}</span>`);
       if (c.research) costs.push(`<span class="res">◇${c.research}</span>`);
+      const dmg = damageBand(o.totalMitigation);
+      const top = `<div class="opt-top"><span class="opt-tag ${tagCls}">${tag}</span><span class="opt-dmg ${dmg.key}" title="依遊戲模型估算的損害程度，非精確保證"><b>預估損害：${dmg.label}</b><span class="dmg-bars" aria-hidden="true"><i></i><i></i><i></i></span></span></div>`;
+      const base = `<b>${opt.label}</b>
+        <div class="opt-cost">${costs.join('') || '<span style="color:var(--muted)">無需資源</span>'}</div>`;
+
+      // 科技門檻：明示可緊急研發；資源不足時只顯示缺口，不給誤導性的行動按鈕。
+      if (opt.requires && !state.techs.includes(opt.requires)) {
+        const em = emergencyResearchGap(opt.requires, opt);
+        if (em) {
+          let status = '';
+          if (em.ready) {
+            status = `<div class="opt-emergency"><span class="em-cost">研發 $${em.tech.cost.funds} · ◇${em.tech.cost.research} · 1 AP</span><button type="button" class="btn btn-sm btn-primary" data-emergency-research="${em.tech.id}">前往研發 →</button></div>`;
+          } else if (em.missingPrereq.length) {
+            const prereq = em.missingPrereq.map((id) => E.techById(id).name).join('、');
+            const shortage = em.shortfalls.concat(em.post);
+            status = `<div class="opt-shortage">需先研發：${prereq}</div>` +
+              (shortage.length
+                ? `<div class="opt-shortage"><b>資源不足</b>：${shortage.join('、')}</div>`
+                : `<div class="opt-emergency"><span class="em-cost">先完成前置科技</span><button type="button" class="btn btn-sm btn-ghost" data-emergency-research="${em.tech.id}">查看研發路徑</button></div>`);
+          } else {
+            const shortage = em.shortfalls.concat(em.post);
+            status = `<div class="opt-shortage"><b>資源不足</b>：${shortage.join('、')}</div>`;
+          }
+          return `<div class="option-card locked-tech">
+            ${top}${base}
+            <div class="opt-lock">🔒 尚未研發：${em.tech.name}</div>
+            ${status}
+          </div>`;
+        }
+      }
+
       const disabled = !o.available;
-      return `<button class="option-card ${o.index === info.suggested && o.available ? 'recommended' : ''}" data-opt="${o.index}" ${disabled ? 'disabled' : ''}>
-        <div class="opt-top"><span class="opt-tag ${tagCls}">${tag}</span><span class="opt-mit">${o.totalMitigation > 0 ? `損害 −${Math.round(o.totalMitigation * 100)}%` : '無緩解'}</span></div>
-        <b>${opt.label}</b>
-        <div class="opt-cost">${costs.join('') || '<span style="color:var(--muted)">無需資源</span>'}</div>
+      return `<button type="button" class="option-card ${o.index === info.suggested && o.available ? 'recommended' : ''}" data-opt="${o.index}" ${disabled ? 'disabled' : ''}>
+        ${top}${base}
         ${disabled ? `<div class="opt-lock">🔒 ${o.reason}</div>` : `<div class="opt-est">預估區域風險 +${o.projectedRisk.toFixed(1)}</div>`}
       </button>`;
     }).join('');
 
     const protection = `科技防護 −${Math.round(info.reduction * 100)}% · 在地準備 −${Math.round(info.prep * 100)}% · 國際合作 −${Math.round(info.coop * 100)}%`;
-    return `<button class="modal-close" data-close aria-label="關閉"><svg class="icon"><use href="#i-close"/></svg></button>
+    return `<button class="modal-close" data-close aria-label="關閉" title="暫時關閉視窗，事件仍會保留"><svg class="icon"><use href="#i-close"/></svg></button>
       <div class="ev-head">
         <div class="ev-meta"><span class="ev-code">${ev.code}</span><span class="sev ${sevClass}">${ev.severity}</span><span>${ev.date}</span><span>/ ${region}</span></div>
         <h2>${ev.title}</h2>
@@ -794,6 +867,7 @@
         <div class="ev-right">
           <div class="opt-title"><b>管理員，你要如何處理？</b><span>選擇一項行動</span></div>
           <div class="options">${options}</div>
+          <div class="ev-footnote">尚未準備好？關閉視窗後可先前往科技樹；事件會保留到處理為止。</div>
         </div>
       </div>`;
   }
@@ -808,6 +882,7 @@
     if (!o.available) return showToast(o.reason, 'bad');
     const res = E.resolveEvent(state, ev, index);
     if (!res.ok) return showToast(res.reason, 'bad');
+    ui.emergencyTechId = null;
     SFX.success();
     save();
     renderAll();
@@ -949,10 +1024,33 @@
   }
 
   /* ------------------------------ tech tree ------------------------------ */
+  function beginEmergencyResearch(techId) {
+    const t = E.techById(techId);
+    if (!t) return;
+    ui.tab = 'tech';
+    ui.techCat = t.cat;
+    ui.emergencyTechId = techId;
+    closeModal();
+    renderRight(true);
+    save();
+    openTechTree();
+  }
+
   function openTechTree() {
     ui.treeOpen = true;
+    let eventBar = '';
+    if (state && state.currentEvent) {
+      const ev = E.eventForYear(state.year) || D.EVENTS.find((x) => x.id === state.currentEvent);
+      if (ev) {
+        eventBar = `<div class="tree-event-return">
+          <span>事件尚待處理：<b>${esc(ev.title)}</b></span>
+          <button type="button" class="btn btn-sm btn-primary" data-return-event>返回事件決策</button>
+        </div>`;
+      }
+    }
     openModal(`<div class="tree-modal modal">
       <button class="modal-close" data-close aria-label="關閉"><svg class="icon"><use href="#i-close"/></svg></button>
+      ${eventBar}
       <div class="tree-head">
         <div><div class="eyebrow">TECHNOLOGY TREE</div><h3>全球研發路線</h3></div>
         <div class="tree-legend"><span><i style="background:#5ee6a8"></i>已部署</span><span><i style="background:#6fe3ff"></i>可研發</span><span><i style="background:#3b5266"></i>未解鎖</span></div>
@@ -960,6 +1058,12 @@
       <div class="tree-wrap" id="treeWrap">${treeContentHTML()}</div>
     </div>`, { raw: true });
     requestAnimationFrame(drawTreeLines);
+    if (ui.emergencyTechId) {
+      setTimeout(() => {
+        const target = $(`#treeWrap [data-tree-tech="${ui.emergencyTechId}"]`);
+        if (target) target.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      }, 80);
+    }
   }
 
   function treeContentHTML() {
@@ -972,7 +1076,7 @@
       const available = !owned && missing.length === 0;
       const can = E.canResearch(state, t.id);
       const cls = owned ? 'owned' : available ? 'available' : 'locked';
-      cards += `<button class="tree-card ${cls}" data-tree-tech="${t.id}" style="grid-column:${t.pos[0] + 1};grid-row:${t.pos[1] + 1};--cat-c:${cat.color}">
+      cards += `<button class="tree-card ${cls} ${t.id === ui.emergencyTechId ? 'emergency-target' : ''}" data-tree-tech="${t.id}" style="grid-column:${t.pos[0] + 1};grid-row:${t.pos[1] + 1};--cat-c:${cat.color}">
         <span class="tc-glyph">${cat.glyph}</span>
         <b>${t.name}</b>
         <small>${t.en}</small>
@@ -1051,7 +1155,7 @@
     document.body.classList.add('modal-open');
     setTimeout(() => {
       const focus = root.querySelector('[data-autofocus]')
-        || root.querySelector('.option-card:not([disabled]), .tree-card.available, .btn-primary:not([disabled])')
+        || root.querySelector('button.option-card:not([disabled]), .tree-card.available, .btn-primary:not([disabled])')
         || root.querySelector('button:not([disabled]):not(.modal-close)');
       if (focus) focus.focus({ preventScroll: true });
     }, 60);
@@ -1080,6 +1184,10 @@
     }
     const q = e.target.closest('[data-advisor-q]');
     if (q) { askAdvisor(q.dataset.advisorQ); return; }
+    const returnEvent = e.target.closest('[data-return-event]');
+    if (returnEvent) { closeModal(); openCurrentEvent(); return; }
+    const emergency = e.target.closest('[data-emergency-research]');
+    if (emergency) { beginEmergencyResearch(emergency.dataset.emergencyResearch); return; }
     const treeTech = e.target.closest('[data-tree-tech]');
     if (treeTech) {
       const id = treeTech.dataset.treeTech;

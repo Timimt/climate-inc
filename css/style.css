@@ -456,11 +456,6 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--cyan); outline-
 .forecast-risk b { font-family: var(--mono); font-size: 33px; line-height: 1.05; letter-spacing: -0.03em; }
 .forecast-risk b span { font-size: 13.5px; color: var(--muted); letter-spacing: 0; }
 .forecast-risk .trend { font-family: var(--mono); font-size: 12.5px; margin-left: 5px; }
-.confidence {
-  font-size: 12.5px; color: var(--muted); text-align: right; line-height: 1.5;
-  padding: 3px 6px; border: 1px solid var(--line); background: rgba(122, 181, 255, 0.04);
-}
-.confidence b { display: block; color: var(--amber); font-family: var(--mono); font-size: 13px; letter-spacing: 0.05em; }
 .chart-holder { margin: 5px -4px 2px; }
 .chart-holder svg { width: 100%; height: auto; display: block; overflow: visible; }
 .scenario-toggle { display: flex; gap: 0; margin-top: 5px; border: 1px solid var(--line); }

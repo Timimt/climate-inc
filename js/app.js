@@ -504,7 +504,6 @@
           <b style="color:${C.riskColor(target)}">${fmt(target)}<span>/100</span></b>
           <span class="trend" style="color:${delta > 2 ? 'var(--red)' : 'var(--green)'}">${delta > 0 ? '↗' : '↘'} ${Math.abs(delta).toFixed(1)}</span>
         </div>
-        <div class="confidence">信心度<b>${bandInfo.label}</b>±${Math.round(bandInfo.start + bandInfo.growth * years)}</div>
       </div>
       <div class="chart-holder">${chart}</div>
       <div class="scenario-toggle">

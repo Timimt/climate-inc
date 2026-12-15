@@ -265,28 +265,23 @@
   const ENDINGS = [
     {
       grade: 'S', title: '地球重生', en: 'PLANET REBORN', color: '#5ee6a8',
-      desc: '全球氣候風險被壓回安全範圍，生態系統重新展現韌性。人類證明了自己不只是危機的製造者，也是修復者。',
-      quote: '「我們沒有拯救地球。地球不需要被拯救——需要被拯救的是我們自己。」'
+      desc: '全球氣候風險被壓回安全範圍，生態系統重新展現韌性。人類證明了自己不只是危機的製造者，也是修復者。'
     },
     {
       grade: 'A', title: '成功轉型', en: 'THE TRANSITION', color: '#7fd4ff',
-      desc: '低碳文明已經站穩腳步，但部分地區仍在為過去的排放付出代價。這是一場勝利，也是一份未完成的功課。',
-      quote: '「轉型不是終點，而是我們與未來簽下的第一份合約。」'
+      desc: '低碳文明已經站穩腳步，但部分地區仍在為過去的排放付出代價。這是一場勝利，也是一份未完成的功課。'
     },
     {
       grade: 'B', title: '勉強生存', en: 'FRAGILE SURVIVAL', color: '#ffc857',
-      desc: '人類文明維持運作，但氣候風險仍高於安全線。每一次極端事件，都可能把系統推向臨界點。',
-      quote: '「我們活了下來，但沒有真正安全。」'
+      desc: '人類文明維持運作，但氣候風險仍高於安全線。每一次極端事件，都可能把系統推向臨界點。'
     },
     {
       grade: 'C', title: '文明衰退', en: 'THE LONG DECLINE', color: '#ff9f68',
-      desc: '氣候災害造成重大的社會與經濟衝擊。城市仍在運作，但信任、制度與生活品質已明顯倒退。',
-      quote: '「最危險的不是升溫，而是我們逐漸習慣了失去。」'
+      desc: '氣候災害造成重大的社會與經濟衝擊。城市仍在運作，但信任、制度與生活品質已明顯倒退。'
     },
     {
       grade: 'F', title: '最後防線失守', en: 'SYSTEM FAILURE', color: '#ff4d5e',
-      desc: '全球系統失去穩定。你未能在十年內完成管理任務。歷史將記住這個年份——不是因為一場災難，而是因為一連串錯過的選擇。',
-      quote: '「警報響了十年。最後一次，沒有人再抬頭。」'
+      desc: '全球系統失去穩定。你未能在十年內完成管理任務。歷史將記住這個年份——不是因為一場災難，而是因為一連串錯過的選擇。'
     }
   ];
 
@@ -481,7 +476,7 @@
       base: { risk: 4, stability: -8, economy: -4, carbon: 0, resilience: -1 },
       options: [
         {
-          label: '釋放全球糧食儲備', tag: '政策', requiresPolicy: 'food-reserve', cost: { funds: 18 },
+label: '釋放全球糧食儲備', tag: '政策', requiresPolicy: 'foodReserve', cost: { funds: 18 },
           mitigation: 0.68, effect: { stability: 4 }, global: { stability: 2 },
           outcome: '儲備糧迅速投放市場，價格在數週內回穩，恐慌開始消退。'
         },
@@ -551,7 +546,7 @@
           outcome: '國際監測網捕捉到主要洩漏點，減排效果有限但至關重要。'
         },
         {
-          label: '緊急地球工程降溫', tag: '高風險', requiresPolicy: 'geo-deployed', cost: { funds: 35 },
+label: '緊急地球工程降溫', tag: '高風險', requiresPolicy: 'geoDeployed', cost: { funds: 35 },
           mitigation: 0.62, effect: { risk: -3, resilience: -3 },
           outcome: '平流層氣溶膠緊急部署，溫度上升暫時放緩，但生態副作用開始浮現。'
         },
@@ -607,9 +602,19 @@
     { year: 2035, text: '十年期限的最後一年。全球領袖齊聚氣候管理中心。' }
   ];
 
+  /* 年度結算畫面底部的一句小字。純文字，不參與任何數值計算。 */
+  const EPIGRAPHS = [
+    '我們從風暴中來，也將在風暴中尋找出路',
+    '文明的偉大不在征服自然，而在學會與自然共存',
+    '明日的災難，往往始於今日未曾作出的決定',
+    '未來不是等待被揭曉的答案，而是等待被選擇的可能',
+    '我們無法選擇風暴何時到來，但能決定迎接它的，是一個怎樣的世界',
+    '縱使舊日世界走向終章，唯有薪火不曾熄滅'
+  ];
+
   root.GAME_DATA = {
     REGIONS, TECHS, TECH_CATS, POLICIES, REGION_ACTIONS,
-    EVENTS, ENDINGS, PHASES, HEADLINES,
+    EVENTS, ENDINGS, PHASES, HEADLINES, EPIGRAPHS,
     INITIAL: {
       year: 2026, turnIndex: 0, ap: 3, apMax: 3,
       funds: 140, research: 24, cooperation: 40,

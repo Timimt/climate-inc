@@ -116,6 +116,19 @@
   let mapBuilt = false;
   let newsFlashTimer = null;
   let newsFlashHideTimer = null;
+  let lastEpigraph = -1;
+
+  /* 年度結算底部的一行小字：從 D.EPIGRAPHS 隨機挑一句，並盡量不與上一次重複。 */
+  function pickEpigraph() {
+    const list = D.EPIGRAPHS;
+    if (!list || !list.length) return '';
+    let i = Math.floor(Math.random() * list.length);
+    if (list.length > 1 && i === lastEpigraph) {
+      i = (i + 1 + Math.floor(Math.random() * (list.length - 1))) % list.length;
+    }
+    lastEpigraph = i;
+    return list[i];
+  }
 
   /* ------------------------------ boot / save ------------------------------ */
   function loadSave() {
@@ -846,7 +859,7 @@
       const disabled = !o.available;
       return `<button type="button" class="option-card ${o.index === info.suggested && o.available ? 'recommended' : ''}" data-opt="${o.index}" ${disabled ? 'disabled' : ''}>
         ${top}${base}
-        ${disabled ? `<div class="opt-lock">🔒 ${o.reason}</div>` : `<div class="opt-est">預估區域風險 +${o.projectedRisk.toFixed(1)}</div>`}
+        ${disabled ? `<div class="opt-lock">🔒 ${o.reason}</div>` : `<div class="opt-est" title="依目前狀態試算，已含選項本身的風險效果">預估${ev.region === 'global' ? '全球' : '區域'}風險 ${o.projectedRisk > 0 ? '+' : ''}${o.projectedRisk.toFixed(1)}</div>`}
       </button>`;
     }).join('');
 
@@ -982,6 +995,7 @@
       </div>
       <p class="summary-note">${phaseChanged ? `⚠ 進入新階段：<b style="color:${phase.color}">${phase.name}</b>。${phase.desc}` : '氣候系統具有慣性：今年的政策效果會在未來數年逐步顯現。'}</p>
       <div class="summary-actions"><button class="btn btn-primary" data-summary-continue data-autofocus>${state.currentEvent ? `處理 ${state.year} 年度事件` : `進入 ${state.year} 年`} <svg class="icon"><use href="#i-arrow"/></svg></button></div>
+      <p class="summary-epigraph">「${pickEpigraph()}」</p>
     </div>`, { raw: true });
   }
 
@@ -1217,10 +1231,11 @@
       return;
     }
     if (e.key >= '1' && e.key <= '4') {
+      // 數字對應「原始選項編號」。被科技鎖住的選項不會渲染成 [data-opt] 按鈕，
+      // 所以不能拿壓縮後的按鈕清單索引去對應；直接交給 chooseEvent（它會擋不可用選項）。
       const options = $$('#modalRoot [data-opt]');
       if (options.length) {
-        const idx = Number(e.key) - 1;
-        if (options[idx] && !options[idx].disabled) chooseEvent(idx);
+        chooseEvent(Number(e.key) - 1);
       }
     }
   }
@@ -1296,7 +1311,7 @@
     const kpis = `<div class="report-kpis">
       <div class="report-kpi"><span>最高風險年度</span><b>${rep.worst ? rep.worst.year : state.year}</b><small>風險 ${rep.worst ? fmt(rep.worst.risk) : '—'}</small></div>
       <div class="report-kpi"><span>投入最多領域</span><b style="font-size:13px">${rep.topCat}</b><small>${state.techs.length} 項科技</small></div>
-      <div class="report-kpi"><span>事件緩解率</span><b>${rep.eventCount ? Math.round(rep.mitigated / rep.eventCount * 100) : 0}%</b><small>${rep.mitigated} / ${rep.eventCount} 次</small></div>
+      <div class="report-kpi" title="選擇具緩解效果（可降低風險）選項的事件比例"><span>事件緩解率</span><b>${rep.eventCount ? Math.round(rep.mitigated / rep.eventCount * 100) : 0}%</b><small>${rep.mitigated} / ${rep.eventCount} 次</small></div>
       <div class="report-kpi"><span>最終評分</span><b>${end.score.toFixed(1)}</b><small>${end.grade} 級結局</small></div>
     </div>`;
 
@@ -1315,7 +1330,6 @@
             <div class="eyebrow">FINAL ASSESSMENT / GLOBAL CLIMATE MANAGEMENT CENTER</div>
             <h1>${end.title}</h1>
             <p>${end.desc}</p>
-            <blockquote>${end.quote}</blockquote>
           </div>
           <div class="score-ring" style="--p:${clamp(end.score, 0, 100)};--c:${gradeColor}">
             <div class="score-inner"><b>${end.score.toFixed(1)}</b><small>FINAL SCORE</small></div>

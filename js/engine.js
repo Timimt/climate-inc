@@ -299,13 +299,14 @@
       const mitigation =
         r.preparedness * 0.035 +
         r.resilience * 0.012 +
-        state.cooperation * 0.008 +
-        (fx.perTurn.risk || 0);
+        state.cooperation * 0.008;
+      // perTurn.risk 是「每年風險的增減量」（負值代表降低），直接加到風險上。
+      // 不能放進 mitigation：base - mitigation 會把負值再減一次，變成風險上升。
       // Deterministic pseudo-noise: stable across reloads, varies by year & region.
       const idx = D.REGIONS.findIndex((x) => x.id === r.id);
       const seeded = Math.sin((state.seed + state.turnIndex * 137 + idx * 53) * 12.9898) * 43758.5453;
       const noise = opts.deterministic ? 0 : (seeded - Math.floor(seeded) - 0.5) * 1.5;
-      r.risk += base - mitigation + noise;
+      r.risk += base - mitigation + (fx.perTurn.risk || 0) + noise;
       r.risk = clamp(r.risk, 0, 100);
     }
 
@@ -431,8 +432,8 @@
       return { ok: false, reason: '需要科技：' + techById(opt.requires).name };
     }
     if (opt.requiresPolicy && !state.flags[opt.requiresPolicy]) {
-      const p = D.POLICIES.find((x) => x.id === opt.requiresPolicy) ||
-        (opt.requiresPolicy === 'geo-deployed' ? { name: '地球工程部署' } : null);
+      const p = D.POLICIES.find((x) => x.id === opt.requiresPolicy || (x.flags || []).includes(opt.requiresPolicy)) ||
+        (opt.requiresPolicy === 'geoDeployed' ? { name: '地球工程部署' } : null);
       return { ok: false, reason: '需要政策：' + (p ? p.name : opt.requiresPolicy) };
     }
     if (opt.cost) {
@@ -451,7 +452,15 @@
     const options = event.options.map((opt, i) => {
       const av = optionAvailable(state, event, opt);
       const total = clamp(reduction + prep + coop + (opt.mitigation || 0), 0, 0.92);
-      const projectedRisk = event.base.risk * (1 - total) + (opt.penalty && opt.penalty.risk || 0);
+      // 預覽＝在複本上真的跑一次同一段結算程式（含選項本身的全球風險、
+      // 韌性懲罰與 clamp），才不會和實際結果對不上。
+      const sim = clone(state);
+      const simBefore = indicators(sim);
+      const simRegionBefore = event.region !== 'global' ? sim.regions[event.region].risk : null;
+      applyEventOption(sim, event, i, total);
+      const projectedRisk = event.region !== 'global'
+        ? sim.regions[event.region].risk - simRegionBefore
+        : indicators(sim).risk - simBefore.risk;
       return {
         index: i, opt, available: av.ok, reason: av.reason,
         totalMitigation: total, projectedRisk: round1(projectedRisk)
@@ -470,12 +479,10 @@
     return { event, options, suggested, reduction, prep, coop };
   }
 
-  function resolveEvent(state, event, optionIndex) {
-    const info = eventInfo(state, event);
-    const entry = info.options[optionIndex];
-    if (!entry) return { ok: false, reason: '無效選項' };
-    if (!entry.available) return { ok: false, reason: entry.reason };
-    const opt = entry.opt;
+  /* Apply one option's costs and effects to state. `total` is passed in so
+     eventInfo() can preview an option through exactly the same code path. */
+  function applyEventOption(state, event, optionIndex, total) {
+    const opt = event.options[optionIndex];
     const before = indicators(state);
     const beforeRegion = event.region !== 'global' ? { ...state.regions[event.region] } : null;
 
@@ -486,7 +493,6 @@
       state.cooperation -= opt.cost.cooperation || 0;
     }
 
-    const total = entry.totalMitigation;
     const base = event.base;
     if (event.region !== 'global') {
       const r = state.regions[event.region];
@@ -526,6 +532,9 @@
       if (g.riskAll) for (const r of Object.values(state.regions)) r.risk += g.riskAll;
       if (g.preparednessAll) for (const r of Object.values(state.regions)) r.preparedness += g.preparednessAll;
       if (g.resilienceAll) for (const r of Object.values(state.regions)) r.resilience += g.resilienceAll;
+      // 全球事件的 resilience 是直接加在各區域的韌性上（指標是六區平均）。
+      // 以前只處理 resilienceAll，像地球工程的 −4 就被 silently 丟掉了。
+      if (g.resilience) for (const r of Object.values(state.regions)) r.resilience += g.resilience;
       if (g.stability) state.stability += g.stability;
       if (g.carbon) state.carbon += g.carbon;
       if (g.cooperation) state.cooperation += g.cooperation;
@@ -549,6 +558,16 @@
     }
     clampState(state);
     const after = indicators(state);
+    return { opt, before, beforeRegion, after };
+  }
+
+  function resolveEvent(state, event, optionIndex) {
+    const info = eventInfo(state, event);
+    const entry = info.options[optionIndex];
+    if (!entry) return { ok: false, reason: '無效選項' };
+    if (!entry.available) return { ok: false, reason: entry.reason };
+    const step = applyEventOption(state, event, optionIndex, entry.totalMitigation);
+    const { opt, before, beforeRegion, after } = step;
     const result = {
       ok: true,
       event,
@@ -877,7 +896,17 @@
     let topCat = null, topN = 0;
     for (const k in techCount) if (techCount[k] > topN) { topN = techCount[k]; topCat = k; }
     const catName = topCat ? D.TECH_CATS.find((c) => c.id === topCat).name : '尚未投入';
-    const mitigated = state.stats.events.filter((e) => e.riskDelta < 3).length;
+    // 「緩解」看的是玩家實際選了什麼，不是風險剛好只漲一點就當作有功。
+    // 有緩解效果 = 選項的 mitigation > 0，或選項本身帶有降低風險的 effect／global 效果。
+    const mitigated = state.stats.events.filter((e) => {
+      const ev = D.EVENTS.find((x) => x.id === e.id);
+      const opt = ev && ev.options[e.choice];
+      if (!opt) return false;
+      const viaMitigation = (opt.mitigation || 0) > 0;
+      const viaEffect = !!(opt.effect && (opt.effect.risk || 0) < 0);
+      const viaGlobal = !!(opt.global && ((opt.global.risk || 0) < 0 || (opt.global.riskAll || 0) < 0));
+      return viaMitigation || viaEffect || viaGlobal;
+    }).length;
     return {
       history,
       worst,

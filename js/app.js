@@ -616,8 +616,11 @@
       const can = E.canInvestRegion(state, ui.selectedRegion, a.id);
       const effectScale = c.multiplier * policyBoost;
       const effectText = E.regionEffectText(a, c.multiplier, policyBoost);
+      const scaleParts = [];
+      if (c.count > 0) scaleParts.push(`下一次：第 ${c.count + 1} 次（已投資 ${c.count} 次）`);
+      if (policyBoost !== 1) scaleParts.push(`含政策加成 ×${policyBoost.toFixed(2)}`);
       const scaleNote = (c.count > 0 || policyBoost !== 1)
-        ? `<span class="diminish">（${c.count > 0 ? `此區域第 ${c.count + 1} 次・` : ''}實際效果 ×${effectScale.toFixed(2)}）</span>`
+        ? `<span class="diminish">（${scaleParts.join('・')}・實際效果 ×${effectScale.toFixed(2)}）</span>`
         : '';
       actions += `<div class="action-card">
         <div class="action-top"><span class="glyph">${a.glyph}</span><b>${a.name}</b><span class="action-cost">$${c.funds}</span></div>
@@ -691,7 +694,8 @@
     SFX.success();
     save();
     renderAll();
-    showToast(`已投資 ${E.regionById(ui.selectedRegion).name}：${res.action.name}`, 'good');
+    const done = state.stats.regionActions.filter((x) => x.region === ui.selectedRegion && x.id === id).length;
+    showToast(`已投資 ${E.regionById(ui.selectedRegion).name}：${res.action.name}（第 ${done} 次）`, 'good');
   }
 
   /* ------------------------------ event flow ------------------------------ */

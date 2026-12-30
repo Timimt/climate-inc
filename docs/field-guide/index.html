@@ -1,0 +1,1153 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CLIMATE INC. — 欄位與玩法說明｜內部開發文件</title>
+<meta name="description" content="CLIMATE INC. 遊戲畫面欄位、玩法流程與規則的內部說明文件。">
+<style>
+:root{
+  --paper:#f2eee4; --paper-2:#eae4d5; --ink:#132220; --muted:#586a65; --line:#d4ccba;
+  --accent:#0b7665; --cyan:#0a7896; --amber:#a9630a; --red:#a3312c;
+  --night:#06121b; --night-2:#0b1e2b; --night-line:#1d3a4b; --night-text:#dcebf4; --night-muted:#7f9eae;
+  --mono:"Cascadia Mono","SFMono-Regular",Consolas,"Liberation Mono",monospace;
+  --sans:"Noto Sans TC","Microsoft JhengHei","PingFang TC","Heiti TC",sans-serif;
+  --side:252px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background-color:var(--paper);background-image:radial-gradient(rgba(19,34,32,.07) 1px,transparent 1px);background-size:22px 22px;color:var(--ink);font-family:var(--sans);font-size:16px;line-height:1.78;-webkit-font-smoothing:antialiased}
+body.lb-open{overflow:hidden}
+a{color:var(--cyan);text-underline-offset:3px;text-decoration-thickness:1px}
+a:hover{color:var(--accent)}
+h1,h2,h3,h4{letter-spacing:-.02em;line-height:1.25;margin:0}
+p{margin:0 0 1em}
+code{font-family:var(--mono);font-size:.86em;background:#e5dece;border:1px solid #d9d0ba;border-radius:4px;padding:1px 5px;white-space:nowrap}
+strong{font-weight:750}
+::selection{background:#c8e6db;color:#0b211d}
+
+/* reading progress */
+.readbar{position:fixed;left:0;top:0;width:var(--side);height:3px;background:transparent;z-index:60}
+.readbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#6fe3ff,#5ee6a8)}
+
+/* sidebar */
+.sidebar{position:fixed;left:0;top:0;bottom:0;width:var(--side);z-index:40;display:flex;flex-direction:column;padding:24px 20px 18px;overflow:auto;color:#cfe0ea;background:linear-gradient(180deg,#07151f,#06121b 65%,#07131c);border-right:1px solid #17303f}
+.brand{display:flex;align-items:center;gap:10px;padding-bottom:20px;border-bottom:1px solid #1a3342}
+.brand .mark{width:34px;height:34px;display:grid;place-items:center;border:1px solid #3d6a7d;border-radius:7px;color:#8fe9ff;font-family:var(--mono);font-size:16px;background:rgba(111,227,255,.08)}
+.brand b{display:block;font-family:var(--mono);letter-spacing:.06em;font-size:14px;line-height:1.2}
+.brand b span{color:#6fe3ff}
+.brand small{display:block;margin-top:4px;color:#648292;font-family:var(--mono);font-size:9px;letter-spacing:.13em}
+.toc{margin-top:18px;display:flex;flex-direction:column;gap:2px}
+.toc a{display:flex;gap:11px;align-items:baseline;padding:7px 8px;border-left:2px solid transparent;text-decoration:none;color:#8faebc;font-size:13.5px;border-radius:0 4px 4px 0;transition:.15s}
+.toc a span{font-family:var(--mono);font-size:10.5px;color:#54798b;letter-spacing:.04em}
+.toc a:hover{color:#fff;background:rgba(111,227,255,.05)}
+.toc a.active{color:#fff;border-left-color:#6fe3ff;background:linear-gradient(90deg,rgba(111,227,255,.13),transparent)}
+.toc a.active span{color:#6fe3ff}
+.side-foot{margin-top:26px;padding-top:16px;border-top:1px solid #1a3342;font-family:var(--mono);font-size:10.5px;line-height:1.8;color:#5e7d8d}
+.side-foot b{color:#a8c7d7;font-weight:600}
+.printbtn{display:inline-flex;align-items:center;gap:7px;margin-top:12px;padding:7px 10px;background:transparent;color:#a8c7d7;border:1px solid #2b4e60;border-radius:5px;font-family:var(--sans);font-size:12px;cursor:pointer}
+.printbtn:hover{border-color:#6fe3ff;color:#fff}
+.backtop{margin-top:6px;display:inline-block;color:#5e7d8d;font-size:11px;text-decoration:none}
+.backtop:hover{color:#fff}
+
+/* main */
+.main{margin-left:var(--side)}
+.wrap{max-width:1080px;margin:0 auto;padding-left:52px;padding-right:52px}
+
+/* hero */
+.hero{position:relative;overflow:hidden;background:var(--night);color:var(--night-text);border-bottom:1px solid #1b3a4a}
+.hero::before{content:"";position:absolute;inset:0;pointer-events:none;background-image:linear-gradient(rgba(111,227,255,.055) 1px,transparent 1px),linear-gradient(90deg,rgba(111,227,255,.055) 1px,transparent 1px);background-size:64px 64px;mask-image:linear-gradient(180deg,#000 20%,transparent 95%)}
+.hero::after{content:"";position:absolute;right:-120px;top:-170px;width:560px;height:560px;border-radius:50%;background:radial-gradient(circle,rgba(111,227,255,.16),rgba(111,227,255,.03) 45%,transparent 70%);pointer-events:none}
+.hero .wrap{position:relative;z-index:1;padding-top:64px;padding-bottom:44px}
+.hero .kicker{font-family:var(--mono);font-size:11px;letter-spacing:.16em;color:#6fe3ff;display:flex;align-items:center;gap:10px}
+.hero .kicker::before{content:"";width:8px;height:8px;border-radius:50%;background:#5ee6a8;box-shadow:0 0 12px #5ee6a8}
+.hero h1{font-family:var(--sans);font-weight:900;font-size:clamp(44px,6.4vw,86px);line-height:1.04;margin:24px 0 18px;letter-spacing:-.04em}
+.hero h1 em{font-style:normal;color:#6fe3ff}
+.hero .lead{max-width:710px;font-size:18px;line-height:1.85;color:#a9c6d6;margin:0 0 10px}
+.hero .lead b{color:#e8f4fc;font-weight:650}
+.hero .chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:22px}
+.chip{font-family:var(--mono);font-size:10.5px;letter-spacing:.03em;color:#a9c9da;border:1px solid #27495c;border-radius:100px;padding:4px 10px;background:rgba(111,227,255,.03)}
+.chip.hot{color:#ffd166;border-color:#6e5925}
+.statline{display:grid;grid-template-columns:repeat(6,1fr);gap:0;margin-top:34px;border-top:1px solid #204151;border-bottom:1px solid #204151}
+.statline div{padding:15px 12px 14px 0;border-right:1px solid #1a3545}
+.statline div:last-child{border-right:0}
+.statline b{display:block;font-family:var(--mono);font-size:27px;font-weight:600;line-height:1.15;color:#e6f4fd;letter-spacing:-.03em}
+.statline span{display:block;margin-top:3px;font-size:12px;color:#7797a8}
+.statline .red b{color:#ff8a90}.statline .amber b{color:#ffc857}.statline .green b{color:#5ee6a8}
+
+/* sections */
+.sec{padding:54px 0 8px;border-top:1px solid var(--line)}
+.sec:first-of-type{border-top:0}
+.kicker{display:flex;align-items:center;gap:10px;font-family:var(--mono);font-size:11px;letter-spacing:.13em;color:var(--accent);font-weight:600}
+.kicker::before{content:"";width:22px;height:2px;background:currentColor}
+h2.title{font-size:clamp(31px,3.7vw,45px);font-weight:850;line-height:1.18;margin:12px 0 16px;letter-spacing:-.025em}
+h3.title{font-size:26px;font-weight:800;margin:42px 0 10px}
+h4.title{font-size:17px;font-weight:750;margin:24px 0 7px}
+.lede{max-width:74ch;font-size:18px;line-height:1.85;color:#344740;margin-bottom:20px}
+.sec p,.sec li{color:#2a3d37}
+.muted{color:var(--muted)}
+.small{font-size:13px}
+.rule{height:1px;background:var(--line);margin:28px 0}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:26px}
+.three{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.callout{border-left:3px solid var(--cyan);background:#e7efea;border-radius:0 7px 7px 0;padding:14px 18px;margin:18px 0 22px;font-size:15px;line-height:1.75}
+.callout b{color:#0b4b62}
+.callout.warn{border-left-color:var(--amber);background:#f5eddd}
+.callout.warn b{color:#7e4c0b}
+.callout.good{border-left-color:var(--accent);background:#e4efe7}
+.callout .tag{display:inline-block;font-family:var(--mono);font-size:10px;letter-spacing:.1em;margin-right:8px;padding:1px 6px;border:1px solid currentColor;border-radius:3px;vertical-align:1px}
+
+/* gameplay steps */
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:24px 0 26px;counter-reset:step}
+.step{position:relative;background:linear-gradient(165deg,#0c2231,#07151f);border:1px solid #1e3e50;border-radius:9px;padding:18px 17px 17px;color:#cfe0e9;overflow:hidden}
+.step::before{counter-increment:step;content:"0" counter(step);display:block;font-family:var(--mono);font-size:36px;line-height:1;font-weight:600;color:rgba(111,227,255,.22);margin-bottom:14px}
+.step h4{font-size:16px;color:#f1f8fc;margin:0 0 7px;letter-spacing:-.01em}
+.step p{font-size:12.5px;line-height:1.7;margin:0;color:#94b3c3}
+.step .meta{display:inline-block;margin-top:11px;font-family:var(--mono);font-size:10px;letter-spacing:.06em;color:#6fe3ff;border-top:1px solid #244556;padding-top:7px}
+.step.light{background:#ebe4d4;border-color:#d3cab6;color:var(--ink)}
+.step.light h4{color:var(--ink)}.step.light p{color:#455c53}.step.light::before{color:rgba(11,118,101,.2)}.step.light .meta{color:var(--accent);border-color:#cfc5ad}
+.flowline{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:6px 0 20px;font-family:var(--mono);font-size:11px;letter-spacing:.04em;color:#38695f}
+.flowline span{background:#e9e2d2;border:1px solid #d4cbb7;border-radius:4px;padding:4px 10px}
+.flowline i{font-style:normal;color:#8a9a8a}
+.loopback{display:block;margin:-8px 0 26px;font-family:var(--mono);font-size:11px;letter-spacing:.04em;color:#75877d}
+
+/* tables */
+.tblwrap{overflow-x:auto;margin:12px 0 24px;border:1px solid var(--line);border-radius:8px;background:rgba(255,255,255,.22)}
+table{border-collapse:collapse;width:100%;font-size:14px;line-height:1.65}
+th{background:#e5ddcc;color:#243c34;text-align:left;font-weight:750;font-size:12px;letter-spacing:.03em;padding:10px 13px;border-bottom:2px solid #c8bfa9;white-space:nowrap}
+td{padding:10px 13px;border-bottom:1px solid var(--line);vertical-align:top;color:#293c36}
+tr:last-child td{border-bottom:0}
+tbody tr:hover td{background:rgba(255,255,255,.35)}
+td.k{font-weight:650;color:#122a26;white-space:nowrap}
+td.n{font-family:var(--mono);font-size:12.5px;white-space:nowrap}
+td small{display:block;color:#697b72;font-size:12px;line-height:1.55;margin-top:2px}
+.tblcap{font-size:12px;color:var(--muted);margin:-16px 0 24px;padding-left:4px}
+
+/* figures */
+figure.shot{margin:22px 0 26px;position:relative}
+.shot .frame{position:relative;background:#06121b;border:1px solid #1f3a4b;border-radius:9px;overflow:hidden;box-shadow:0 26px 50px -30px rgba(4,20,25,.55)}
+.shot .frame img{display:block;width:100%;height:auto;cursor:zoom-in}
+.shot .frame.wide{}
+.shot figcaption{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;margin-top:8px;font-size:12px;color:#64756d;line-height:1.6}
+.shot figcaption b{color:#33493f;font-weight:650}
+.figtools{display:flex;gap:6px;flex:none}
+.shot button.pintog{border:1px solid #c9bfa9;background:#eee8da;border-radius:4px;padding:3px 8px;color:#4d6258;font-family:var(--sans);font-size:11px;cursor:pointer}
+.shot button.pintog:hover{border-color:#8e9b8f;color:#1f3b32}
+.shot.pins-off .pin{display:none}
+
+.pin{position:absolute;width:24px;height:24px;transform:translate(-50%,-50%);border-radius:50%;background:#ffd166;color:#08151c;border:2px solid #0b1c28;display:grid;place-items:center;font-family:var(--mono);font-size:11px;font-weight:700;line-height:1;text-decoration:none;z-index:3;box-shadow:0 0 0 3px rgba(255,209,102,.28),0 3px 9px rgba(0,0,0,.45);transition:transform .12s}
+.pin:hover{transform:translate(-50%,-50%) scale(1.18);background:#fff;color:#08151c}
+.pin.blue{background:#6fe3ff}
+.pin.green{background:#5ee6a8}
+
+/* legend cards */
+.legend{display:grid;grid-template-columns:1fr 1fr;gap:0 28px;margin:14px 0 22px;padding:0;list-style:none;counter-reset:none}
+.legend li{display:grid;grid-template-columns:26px 1fr;gap:10px;align-items:start;padding:12px 0;border-top:1px solid var(--line);font-size:13.5px;line-height:1.65}
+.legend .num{width:22px;height:22px;margin-top:2px;border-radius:50%;background:#172d2a;color:#ffd166;display:grid;place-items:center;font-family:var(--mono);font-size:10px;font-weight:700}
+.legend b{display:block;font-size:14.5px;color:#132723;margin-bottom:2px}
+.legend small{color:#5a6d62;font-size:12.5px;line-height:1.55;display:block}
+.legend em{font-style:normal;font-family:var(--mono);font-size:10.5px;color:#5f7a6f;letter-spacing:.01em}
+.legend li:target{background:#eef4eb}
+
+/* field mini cards & details */
+details.dev{margin:13px 0 20px;border:1px solid var(--line);border-radius:7px;background:#eee8da;overflow:hidden}
+details.dev summary{cursor:pointer;padding:9px 14px;font-size:13px;font-weight:650;color:#3f5c4f;list-style:none;display:flex;align-items:center;gap:8px}
+details.dev summary::-webkit-details-marker{display:none}
+details.dev summary::before{content:"+";font-family:var(--mono);font-weight:700;color:var(--accent)}
+details.dev[open] summary::before{content:"−"}
+details.dev .inner{padding:0 14px 13px;font-size:13px;line-height:1.75;color:#3c5147}
+details.dev pre{font-family:var(--mono);font-size:12px;line-height:1.7;background:#0c1e29;color:#bcd7e4;padding:13px 15px;border-radius:5px;overflow-x:auto;margin:8px 0 0;white-space:pre-wrap}
+.devlabel{font-family:var(--mono);font-size:10px;letter-spacing:.12em;color:#8a9b7e;border:1px solid #cfc5ae;border-radius:3px;padding:1px 6px;margin-right:5px}
+
+/* small parts */
+.pills{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 14px}
+.pill{font-family:var(--mono);font-size:11px;border:1px solid #c9bfaa;border-radius:4px;padding:3px 8px;color:#3e5b50;background:#eee9dc}
+.pill b{color:#184438}
+.mini{font-size:12.5px;color:#63736a}
+.lead-small{font-size:16px;color:#2c443b}
+.split-note{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:14px 0 24px}
+.split-note .n{border-top:2px solid var(--accent);padding-top:9px;font-size:13.5px}
+.split-note .n.warn{border-top-color:var(--amber)}
+
+/* boot figure pair */
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.pair figure.shot{margin:0}
+.pair .shot figcaption{font-size:11.5px}
+
+/* data dictionary */
+.codeblock{font-family:var(--mono);font-size:12.5px;line-height:1.75;background:#0c1e29;color:#c5dbe8;border-radius:8px;padding:15px 18px;overflow-x:auto;margin:10px 0 22px;white-space:pre}
+
+/* footer */
+.pagefoot{margin-top:50px;border-top:1px solid var(--line);padding:26px 0 44px;font-size:12px;color:#6c7d73;line-height:1.8}
+.pagefoot .big{font-family:var(--mono);letter-spacing:.08em;font-size:11px;color:#486357}
+
+/* lightbox */
+dialog#lightbox{border:0;padding:0;background:transparent;max-width:96vw;max-height:96vh;outline:none}
+dialog#lightbox::backdrop{background:rgba(3,10,16,.92)}
+dialog#lightbox .ibox{position:relative;display:flex;flex-direction:column;align-items:center}
+dialog#lightbox img{display:block;max-width:94vw;max-height:88vh;width:auto;height:auto;border:1px solid #244556;border-radius:6px;box-shadow:0 20px 80px rgba(0,0,0,.8);background:#06121b}
+dialog#lightbox .lb-x{position:absolute;right:-3px;top:-36px;border:0;background:transparent;color:#cfe4ef;font-size:14px;cursor:pointer;font-family:var(--mono)}
+dialog#lightbox .lbcaption{color:#97b7c7;font-size:12px;margin-top:8px;font-family:var(--mono)}
+
+/* responsive */
+@media (max-width:1050px){
+  .main{margin-left:0}
+  .sidebar{position:relative;width:auto;height:auto;padding:14px 18px 10px;flex-direction:row;align-items:flex-start;gap:16px;overflow-x:auto}
+  .brand{border:0;padding:0;flex:none}
+  .brand small{display:none}
+  .toc{margin-top:2px;flex-direction:row;gap:0;overflow-x:auto;flex:1}
+  .toc a{white-space:nowrap;border-left:0;border-bottom:2px solid transparent;border-radius:0;padding:7px 10px;font-size:12px}
+  .toc a span{display:none}
+  .toc a.active{border-left:0;border-bottom-color:#6fe3ff}
+  .side-foot{display:none}
+  .readbar{display:none}
+  .wrap{padding-left:28px;padding-right:28px}
+  .steps{grid-template-columns:1fr 1fr}
+  .statline{grid-template-columns:repeat(3,1fr)}
+  .statline div:nth-child(3){border-right:0}
+  .statline div:nth-child(n+4){border-top:1px solid #1a3545}
+}
+@media (max-width:680px){
+  body{font-size:15px}
+  .wrap{padding-left:18px;padding-right:18px}
+  .hero .wrap{padding-top:44px;padding-bottom:28px}
+  .hero .lead{font-size:16px}
+  .steps,.two,.three,.pair,.split-note{grid-template-columns:1fr}
+  .legend{grid-template-columns:1fr}
+  .statline b{font-size:22px}
+  .shot figcaption{flex-direction:column;gap:4px}
+  h2.title{font-size:28px}
+  .sidebar{padding:10px 12px 8px;gap:10px}
+  .brand b{font-size:12px}
+  .hero h1{font-size:42px}
+  .pin{width:20px;height:20px;font-size:10px}
+}
+@media print{
+  body{background:#fff;font-size:11px;color:#111}
+  .sidebar,.readbar,.shot button.pintog,.backtop,.printbtn{display:none !important}
+  .main{margin:0}
+  .hero{background:#fff;color:#111;border-bottom:1px solid #999}
+  .hero::before,.hero::after{display:none}
+  .hero h1 em{color:#111}.hero .lead{color:#333}.hero .chips,.statline{display:none}
+  .wrap{max-width:none;padding-left:0;padding-right:0}
+  .shot .frame{box-shadow:none}
+  .pin{box-shadow:none}
+  .sec{break-before:page;border-top:0;padding-top:24px}
+  a{color:#111}
+  details.dev{break-inside:avoid}
+  .tblwrap{overflow:visible}
+}
+</style>
+</head>
+<body>
+<div class="readbar" aria-hidden="true"><i></i></div>
+
+<aside class="sidebar">
+  <div class="brand">
+    <div class="mark">◎</div>
+    <div>
+      <b>CLIMATE<span>INC.</span></b>
+      <small>INTERNAL FIELD GUIDE / v1.0</small>
+    </div>
+  </div>
+  <nav class="toc" aria-label="文件目錄">
+    <a href="#about"><span>00</span>導讀</a>
+    <a href="#loop"><span>01</span>玩法：一回合四步</a>
+    <a href="#console"><span>02</span>主控台總覽</a>
+    <a href="#topfields"><span>03</span>指標、時間、資源</a>
+    <a href="#panels"><span>04</span>左欄・地圖・右欄</a>
+    <a href="#flows"><span>05</span>事件與年度結算</a>
+    <a href="#report"><span>06</span>十年報告與結局</a>
+    <a href="#appendix"><span>07</span>開發附錄</a>
+    <a href="#changelog"><span>08</span>更新紀錄</a>
+  </nav>
+  <div class="side-foot">
+    對應介面　<b>v2.6</b><br>
+    快照日期　<b>2026.12.30</b><br>
+    截圖　<b>14 張實機畫面</b><br>
+    <button class="printbtn" type="button" data-print>列印 / 另存 PDF</button><br>
+    <a class="backtop" href="#top">↑ 回到頂端</a>
+  </div>
+</aside>
+
+<main class="main">
+<header class="hero" id="top">
+  <div class="wrap">
+    <div class="kicker">CLIMATE INC. / INTERNAL FIELD GUIDE / 2026.12</div>
+    <h1>欄位與玩法<br><em>完全說明</em></h1>
+    <p class="lead">給內部夥伴的畫面導覽與操作手冊。先用一頁講懂怎麼玩，再<strong>逐欄</strong>拆解主控台上的每個數字、每顆按鈕，以及它們背後的規則。</p>
+    <div class="chips">
+      <span class="chip">內部使用 · INTERNAL</span>
+      <span class="chip hot">截圖皆為現行版實機畫面</span>
+      <span class="chip">2026 → 2035</span>
+      <span class="chip">遊戲內數值為虛構設計</span>
+    </div>
+    <div class="statline">
+      <div><b>10</b><span>回合 / 十年</span></div>
+      <div><b>3</b><span>AP / 每年</span></div>
+      <div class="green"><b>6</b><span>全球風險區域</span></div>
+      <div><b>16</b><span>科技（4 類）</span></div>
+      <div><b>6</b><span>全球政策</span></div>
+      <div class="amber"><b>5</b><span>結局（S–F）</span></div>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+
+<!-- ============================= 00 ABOUT ============================= -->
+<section class="sec" id="about">
+  <div class="kicker">00 / READ THIS FIRST</div>
+  <h2 class="title">這份文件是什麼</h2>
+  <p class="lede">《CLIMATE INC. — 2026：地球最後防線》是一個以氣候科學為主題的全球策略模擬網頁遊戲。玩家扮演「地球管理員」，在 2026–2035 的十個回合中分配有限的資源，壓低全球風險並維持文明穩定。</p>
+
+  <div class="split-note">
+    <div class="n"><strong>先讀 01 → 02。</strong> 五分鐘就能玩懂一回合；02 的主控台總覽會告訴你每個區域在說什麼。<br><br><strong>要改介面 / 欄位 → 02–05。</strong> 每張截圖的編號都對應下面的欄位表。</div>
+    <div class="n warn"><strong>要改數值 / 規則 → 07。</strong> 公式、初始值、狀態欄位與資料檔對照都在附錄。<br><br><strong>想知道最近改了什麼 → 08。</strong> 包含已修與仍未修的項目，避免重測已知問題。</div>
+  </div>
+
+  <div class="callout warn">
+    <span class="tag">IMPORTANT</span><b>這是一款課程展示 DEMO，不是真實氣候工具。</b><br>
+    所有數值、預測與反事實模擬都是遊戲平衡設計，不是真實觀測或預測。遊戲中的「AI 氣候顧問」是<strong>規則式決策支援</strong>（固定門檻與文字模板），<strong>不是</strong>連線的大型語言模型。畫面上每一處也都附有「非真實氣候預測」的提示。
+  </div>
+
+  <h4 class="title">這份文件怎麼讀</h4>
+  <ul class="small muted" style="columns:2;column-gap:30px;padding-left:18px">
+    <li>截圖皆以 <b>1600 × 1040</b>（部分 1600 × 1000 / 1500）的 Chrome 視窗實拍。</li>
+    <li><b>點任何截圖</b>可以開啟全尺寸放大圖，文字可看清。</li>
+    <li>主控台總覽圖可以按「隱藏編號」看乾淨畫面。</li>
+    <li>章節內的 <code>code</code> 字樣是程式欄位或選擇器，改程式時用得到。</li>
+    <li>示範存檔是引擎真實遊玩到 <b>2031 年</b> 的中段狀態（用同一份 <code>engine.js</code> 模擬）；所有數字都是實際渲染結果。</li>
+  </ul>
+</section>
+
+<!-- ============================= 01 LOOP ============================= -->
+<section class="sec" id="loop">
+  <div class="kicker">01 / HOW TO PLAY</div>
+  <h2 class="title">玩法：一回合只有四步</h2>
+  <p class="lede">你沒有無限的子彈。十年一共 <strong>只有 30 點行動點</strong>（每年 3 點），而清單上有 16 項科技、6 項全球政策、6 個區域各 3 種投資可以選。每次投資幾乎都吃掉 1 AP——所以「不做什麼」和「做什麼」一樣重要。</p>
+
+  <div class="flowline">
+    <span>① 年度事件</span><i>→</i><span>② 投資 3 AP</span><i>→</i><span>③ 結束年度</span><i>→</i><span>④ 年度結算</span><i>→</i><span>下一年的 ①</span>
+  </div>
+
+  <div class="steps">
+    <div class="step light">
+      <h4>處理年度事件</h4>
+      <p>每年進場先播約 3 秒的 NEWS FLASH，接著跳出年度事件視窗。每事件有 4 個選項，<strong>不消耗 AP</strong>；有些選項會被科技、政策或資源鎖住。可以關掉先去研發，事件會一直保留。</p>
+      <span class="meta">每個年度 1 件・共 10 件主線</span>
+    </div>
+    <div class="step">
+      <h4>投資 3 點 AP</h4>
+      <p>右欄分頁：<strong>科技</strong>、<strong>政策</strong>、<strong>區域</strong>。<br>每推一項科技、一項政策、一次區域投資，都是 1 AP。科技有前置條件；政策有立即與每年效果；區域投資愈投愈貴、效果遞減。</p>
+      <span class="meta">3 AP / 年・每年重設</span>
+    </div>
+    <div class="step light">
+      <h4>結束年度</h4>
+      <p>如果還有 AP 沒花完，會先跳確認視窗：每 1 點未用 AP 會自動轉為 <strong>$4 緊急預算</strong>加進資金，然後才推進年度。如果事件還沒處理，按鈕只會帶你回到事件。</p>
+      <span class="meta">未用 AP → $4 / 點</span>
+    </div>
+    <div class="step">
+      <h4>看年度結算</h4>
+      <p>畫面列出四個總體指標的「變化 → 新值」，以及下個年度預算（資金、科研、合作）。按「處理下一年度事件」進入下一年，回到步驟 ①。</p>
+      <span class="meta">第 10 次結束年度 → 十年報告</span>
+    </div>
+  </div>
+
+  <div class="three">
+    <div class="callout good"><b>短期 vs 長期</b><br>救援、防災是立即效果；減碳與韌性投資多為每年（per-turn）累積。氣候系統有慣性，今年做的決定要好幾年才反映在風險上。</div>
+    <div class="callout"><b>效率會遞減</b><br>同一個區域、同一種投資重複做：費用 ×1.18、效果 ×0.82（最低 0.35 倍）。科技與政策則是買斷式（少數政策可重複）。</div>
+    <div class="callout warn"><b>怎麼輸？</b><br>文明穩定度 ≤12、全球風險 ≥96，或任一區域風險 ≥99 → 立即崩潰。十年結算時穩定度 &lt;30、風險 ≥90 或總分 &lt;40 也會落入 F。</div>
+  </div>
+
+  <details class="dev">
+    <summary><span class="devlabel">DEV NOTE</span>十年的「四階段」是怎麼來的</summary>
+    <div class="inner">
+      <p>階段只依年份切段：<code>phaseIndexForYear(year)</code>：≤2027 為 0、≤2029 為 1、≤2032 為 2、其餘為 3。階段除了顯示名稱與切天色外，還會影響 <code>applyPhysics()</code> 的 <code>phasePressure</code>（0.3／0.65／1.0／1.4），也就是早期壓力較小、後期逐年的自然惡化更快。</p>
+    </div>
+  </details>
+</section>
+
+<!-- ============================= 02 CONSOLE ============================= -->
+<section class="sec" id="console">
+  <div class="kicker">02 / CONSOLE AT A GLANCE</div>
+  <h2 class="title">主控台總覽：一眼看懂整個畫面</h2>
+  <p class="lede">整個遊戲都活在這一頁。畫面共分四條帶：<strong>最上方是總體指標</strong>、<strong>下面一條是十年階段與行動點</strong>、<strong>中間三欄是主要工作區</strong>（左：預測與情報；中：風險地圖；右：可做的事）、<strong>最底是十年時間軸與最後一筆系統日誌</strong>。以下的編號對應下方的欄位說明。</p>
+
+  <figure class="shot" id="fig-console">
+    <div class="frame">
+      <img src="img/02_console.png" alt="2031 年的主控台全貌：頂部五張指標卡、左側預測與新聞、中央世界風險地圖、右側科技分頁、底部時間軸">
+      <a class="pin" style="left:14.5%;top:1.5%" href="#ov-1" title="1 頂部總體指標列">1</a>
+      <a class="pin" style="left:81.1%;top:2.9%" href="#ov-2" title="2 年份與階段">2</a>
+      <a class="pin" style="left:98.2%;top:1.9%" href="#ov-3" title="3 工具列">3</a>
+      <a class="pin" style="left:1.25%;top:11.6%" href="#ov-4" title="4 十年階段軌">4</a>
+      <a class="pin" style="left:93.7%;top:10.1%" href="#ov-5" title="5 行動點與結束年度">5</a>
+      <a class="pin" style="left:1.15%;top:15.4%" href="#ov-6" title="6 AI 預測卡">6</a>
+      <a class="pin" style="left:1.15%;top:47.3%" href="#ov-7" title="7 GLOBAL FEED">7</a>
+      <a class="pin" style="left:1.15%;top:78.3%" href="#ov-8" title="8 AI 顧問入口">8</a>
+      <a class="pin" style="left:19.5%;top:15.6%" href="#ov-9" title="9 世界風險地圖">9</a>
+      <a class="pin" style="left:76.25%;top:15.6%" href="#ov-10" title="10 右欄分頁">10</a>
+      <a class="pin" style="left:76.25%;top:24.2%" href="#ov-11" title="11 右欄內容">11</a>
+      <a class="pin" style="left:20%;top:89.4%" href="#ov-12" title="12 區域風險條">12</a>
+      <a class="pin" style="left:1.25%;top:95%" href="#ov-13" title="13 十年時間軸">13</a>
+      <a class="pin" style="left:1.25%;top:98.1%" href="#ov-14" title="14 系統日誌">14</a>
+    </div>
+    <figcaption>
+      <span><b>圖 02-1　主控台全貌</b>（2031 年，示範存檔。1600×1040）— 點圖可全尺寸放大；編號對應下方清單與後續章節。</span>
+      <span class="figtools"><button class="pintog" type="button" data-pin-toggle aria-pressed="false">隱藏編號</button></span>
+    </figcaption>
+  </figure>
+
+  <ol class="legend">
+    <li id="ov-1" style="scroll-margin-top:80px"><span class="num">1</span><div><b>頂部總體指標列</b><small>四張全球指標卡＋一張「剩餘資源」卡。每張都有名稱、數值 /100、與年初相比的 Δ、以及依數值填色的長條。<em>#indicators</em></small></div></li>
+    <li id="ov-2" style="scroll-margin-top:80px"><span class="num">2</span><div><b>年份與階段</b><small>大字是當前年份（<em>#yearLabel</em>）；下方小字是目前的階段名（<em>#phaseLabel</em>），與第 4 項的階段軌同步。</small></div></li>
+    <li id="ov-3" style="scroll-margin-top:80px"><span class="num">3</span><div><b>工具列（四個圖示）</b><small>由左至右：音效開關（<em>#soundBtn</em>）、AI 顧問（<em>#advisorBtn</em>）、任務說明（<em>#helpBtn</em>）、重新開始（<em>#restartBtn</em>）。只有圖示，滑過才有 title。</small></div></li>
+    <li id="ov-4" style="scroll-margin-top:80px"><span class="num">4</span><div><b>十年階段軌</b><small>危機萌芽 → 危機擴散 → 全球衝擊 → 人類的抉擇。已過的段落較暗，當前段落亮起。<em>#phaseTrack</em></small></div></li>
+    <li id="ov-5" style="scroll-margin-top:80px"><span class="num">5</span><div><b>行動點與年度按鈕</b><small>「行動點」旁的三顆菱形是待用 AP（亮的數量＝<em>state.ap</em>）。右邊主按鈕會依狀態變成「結束年度」／「處理年度事件」／「查看十年報告」。</small></div></li>
+    <li id="ov-6" style="scroll-margin-top:80px"><span class="num">6</span><div><b>AI 氣候預測卡</b><small>左上角的預測區：預測終點年、風險數字、Δ 箭頭、趨勢圖（兩條軌跡＋誤差帶）、「目前軌跡／積極行動」切換與說明。<em>#forecastCard</em></small></div></li>
+    <li id="ov-7" style="scroll-margin-top:80px"><span class="num">7</span><div><b>GLOBAL FEED — 全球動態</b><small>當年份的新聞：待處理／已處理的年度事件，加上過去的 HEADLINES 標題，最新在上。<em>#newsList</em></small></div></li>
+    <li id="ov-8" style="scroll-margin-top:80px"><span class="num">8</span><div><b>AI 顧問入口</b><small>「AI 顧問待命中」、目前最需關注的區域（當前風險最高的區）、以及開啟顧問視窗的按鈕。<em>#advisorTeaser</em></small></div></li>
+    <li id="ov-9" style="scroll-margin-top:80px"><span class="num">9</span><div><b>世界風險地圖</b><small>3,820 個等距投影網格點組成的 Dots 地圖。每個區塊依風險值上色；左上角有 RISK INDEX 與「本年」變化，右下角是選取值，地圖下方是六區風險條。</small></div></li>
+    <li id="ov-10" style="scroll-margin-top:80px"><span class="num">10</span><div><b>右欄分頁</b><small><em>科技 / 政策 / 區域</em> 三個 tab。點地圖或區域卡會自動跳到「區域」分頁。<em>#rightTabs</em></small></div></li>
+    <li id="ov-11" style="scroll-margin-top:80px"><span class="num">11</span><div><b>右欄內容</b><small>依所選分頁切換：科技卡／政策卡／區域後台的投資選項。可獨立捲動（<em>#rightBody</em>），詳細欄位見 <a href="#panels">04</a>。</small></div></li>
+    <li id="ov-12" style="scroll-margin-top:80px"><span class="num">12</span><div><b>區域風險條</b><small>六個按鈕：區域名、取整數的風險值、底部風險長條。點一下切換當前選取區（同時切到區域分頁）。<em>#regionStrip</em></small></div></li>
+    <li id="ov-13" style="scroll-margin-top:80px"><span class="num">13</span><div><b>十年時間軸</b><small>26 → 35 縮寫年份，每年一格。<em>已過</em>／<em>今年</em>／<em>未來</em> 三種樣式；小圓點是歷史風險的顏色。滑過可看「風險 X / 韌性 Y」。</small></div></li>
+    <li id="ov-14" style="scroll-margin-top:80px"><span class="num">14</span><div><b>系統日誌</b><small>最底部只顯示最新一筆 log：年份、分類標籤（SYSTEM／EVENT／R&amp;D／POLICY／REGION）、事件標題。像是「2031 年度開始」。</small></div></li>
+  </ol>
+
+  <div class="callout">
+    <span class="tag">READ THE SCREEN</span>同一個數字可能出現在多處：頂部指標卡的「全球氣候風險」、地圖的「RISK INDEX」、預測卡的起點、報告的分數，全部來自 <code>E.indicators(state)</code> 同一個計算，不會各算各的。<strong>唯一例外是「預測」與「目前」</strong>——有「預測」「預估」字樣的數字是未來模擬，不是現況。
+  </div>
+</section>
+
+<!-- ============================= 03 TOP FIELDS ============================= -->
+<section class="sec" id="topfields">
+  <div class="kicker">03 / TOP BAR & RESOURCES</div>
+  <h2 class="title">頂部：四個全球指標、五種資源、十年刻度</h2>
+  <p class="lede">這條橫列是你的儀表板。前四個數字是整個遊戲的得分基礎；第五張卡是「你還能花多少」。數字旁邊的 Δ 都是<strong>與今年年初相比</strong>，不是與去年。</p>
+
+  <figure class="shot">
+    <div class="frame">
+      <img src="img/crop_topbar.png" alt="主控台頂部列與階段軌的放大截圖：五張指標卡、年份、工具按鈕、四階段與行動點">
+    </div>
+    <figcaption><span><b>圖 03-1　頂部指標列＋階段軌</b>（從主控台截圖裁切。1600×150）</span></figcaption>
+  </figure>
+
+  <h3 class="title">3.1　頂部指標卡</h3>
+  <div class="tblwrap"><table>
+    <thead><tr><th>欄位（畫面文字）</th><th>資料</th><th>方向</th><th>它是什麼、怎麼算</th></tr></thead>
+    <tbody>
+      <tr><td class="k">全球氣候風險</td><td class="n">indicators().risk</td><td>越低越好</td><td>六個區域風險的<strong>人口暴露加權平均</strong>：<code>Σ(risk × exposure) ÷ Σ exposure</code>，取到小數一位。顏色用 <code>C.riskColor(risk)</code>：30 以下偏綠，往 80 以上漸變橘紅。</td></tr>
+      <tr><td class="k">環境韌性</td><td class="n">indicators().resilience</td><td>越高越好</td><td>六區 <code>resilience</code> 的簡單平均。區域的韌性來自區域投資、政策、事件，亦受每年 <code>perTurn.resilience</code> 影響。</td></tr>
+      <tr><td class="k">文明穩定度</td><td class="n">state.stability</td><td>越高越好</td><td>全球單一數值（初始 88）。每年由 <code>applyPhysics()</code> 依韌性、風險、碳排、合作與 perTurn 效果漂移；事件也有立即加減。</td></tr>
+      <tr><td class="k">全球碳排壓力</td><td class="n">state.carbon</td><td>越低越好</td><td>全球單一數值（初始 58）。每年基準 +2.2，再加上 <code>perTurn.carbon</code>（負值可把它壓下來）。它不是 CO₂ 濃度，是遊戲化的「排放壓力」。</td></tr>
+      <tr><td class="k">剩餘資源</td><td class="n">funds<br>research<br>cooperation</td><td>—</td><td>大字 <code>state.funds</code>（後方 <code>FUNDS</code>）；小字「科研 research」「合作 cooperation」。下方長條是資金對 250 的比例，只是視覺參考。三種資源分別用於：研發（資金＋科研）、政策（資金／合作）、區域投資（資金）。</td></tr>
+      <tr><td class="k">Δ 變化</td><td class="n">ind − ui.yearStart</td><td>看指標</td><td>顯示在每個指標的數字右側。絕對值 &lt;0.05 顯示 <code>±0.0</code>。風險與碳排「降」才是好（綠色），韌性與穩定「升」才是好。剛載入存檔時 <code>ui.yearStart</code> 等於當下值，所以全部是 ±0.0。</td></tr>
+      <tr><td class="k">年份 / 階段名</td><td class="n">state.year<br>phaseLabel</td><td>—</td><td>右上角大字 <code>2031</code>；下方小字是目前階段名（如「全球衝擊」）。<code>phaseForYear(year).name</code> 完全由年份決定。</td></tr>
+    </tbody>
+  </table></div>
+
+  <details class="dev">
+    <summary><span class="devlabel">DEV NOTE</span>初始指標與年度收入（怎麼算出下一年預算）</summary>
+    <div class="inner">
+      <p>初始狀態：資金 140、科研 24、合作 40、AP 3、穩定度 88、碳排 58；六區依 <code>D.REGIONS</code> 的初始值算出全球風險 <b>43.7</b>、韌性 <b>60.7</b>（與開局畫面一致）。年度收入在 <code>engine.js → incomeFor()</code>：</p>
+      <pre>資金   = 30 + floor(cooperation ÷ 10) + floor((stability − 50) ÷ 8)
+        + fx.perTurn.funds − (risk &gt; 65 ? 4 : 0)        下限 8
+科研   = 10 + fx.perTurn.research + floor(cooperation ÷ 25)   下限 3
+合作   = 3 + fx.perTurn.cooperation + (stability &gt; 75 ? 1 : 0)
+        − (risk &gt; 70 ? 2 : 0)
+<span style="color:#8196a0">// 未用 AP × $4 的「緊急預算」在 endYear() 內加到 funds，不走這條公式</span></pre>
+      <p style="margin-top:10px">年度結算右欄（NEXT YEAR BUDGET）顯示的就是 <code>res.income</code> 的這三個數字。</p>
+    </div>
+  </details>
+
+  <h3 class="title">3.2　階段軌、行動點與年度按鈕</h3>
+  <div class="tblwrap"><table>
+    <thead><tr><th>欄位</th><th>顯示的內容</th><th>說明／規則</th></tr></thead>
+    <tbody>
+      <tr><td class="k">十年階段軌</td><td>危機萌芽 <small>2026–2027</small><br>危機擴散 <small>2028–2029</small><br>全球衝擊 <small>2030–2032</small><br>人類的抉擇 <small>2033–2035</small></td><td>四個 <code>phase-step</code> 依年份上 class：<code>done</code>（已過）／<code>current</code>（今年所屬）／<code>future</code>。階段的 <code>desc</code> 會在跨階段的那一年放入年度結算的提醒。</td></tr>
+      <tr><td class="k">行動點（AP）</td><td>「行動點」＋三顆菱形</td><td>菱形亮的數量＝<code>state.ap</code>；上限 <code>state.apMax</code> 是 3。每年結算後重設回 3。科技／政策／區域投資各消耗 1 AP；年度事件不消耗 AP。AP 不會跨年保留，未用完的會在結算時換成緊急預算。</td></tr>
+      <tr><td class="k">年度主按鈕</td><td>結束年度 →<br>處理年度事件 →<br>查看十年報告</td><td>依 <code>state.gameOver</code>、<code>state.currentEvent</code> 三段切換。事件待處理時按它會打開事件視窗（不是結束年度）；遊戲結束後按它會打開十年報告。</td></tr>
+      <tr><td class="k">AP 還夠的確認視窗</td><td>「仍有行動點未使用」<small>見 §5.4</small></td><td>當 AP 大於 0 時按「結束年度」會先跳出確認；畫面顯示剩餘 AP 與可換得的緊急預算。按「繼續規劃」回去花 AP，按「結束年度」才真正推進。</td></tr>
+    </tbody>
+  </table></div>
+
+  <h4 class="title">3.3　四顆工具圖示（右上角）</h4>
+  <div class="tblwrap"><table>
+    <thead><tr><th>按鈕</th><th>選擇器</th><th>作用</th></tr></thead>
+    <tbody>
+      <tr><td class="k">音效喇叭</td><td class="n">#soundBtn</td><td>切換音效開關。狀態存在 <code>localStorage("climate-inc-sound-v1")</code>，預設開；音效由 Web Audio 即時合成。</td></tr>
+      <tr><td class="k">✦ AI 顧問</td><td class="n">#advisorBtn</td><td>打開「AI 氣候顧問」視窗並預設顯示「全球態勢摘要」。</td></tr>
+      <tr><td class="k">? 任務說明</td><td class="n">#helpBtn</td><td>打開「地球管理員任務簡報」：每年流程、核心取捨、一句提示。</td></tr>
+      <tr><td class="k">▤ 重新開始</td><td class="n">#restartBtn</td><td>打開確認視窗；確認後清除存檔並重建新局。圖示使用 report 圖形，但 title 是「重新開始」。</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<!-- ============================= 04 PANELS ============================= -->
+<section class="sec" id="panels">
+  <div class="kicker">04 / FIELD DICTIONARY — PANELS</div>
+  <h2 class="title">左欄・世界地圖・右欄：逐欄拆解</h2>
+  <p class="lede">這一章就是「每一個欄位是什麼」的主體。順序照著畫面：先左邊的預測與情報，再中間的地圖，最後是右邊可操作的科技、政策、區域。</p>
+
+  <!-- 4.1 LEFT -->
+  <h3 class="title" id="left-panel">4.1　左欄：預測、動態、顧問入口</h3>
+  <figure class="shot" style="max-width:360px">
+    <div class="frame"><img src="img/crop_left.png" alt="左欄放大截圖：AI CLIMATE FORECAST、GLOBAL FEED、AI 顧問待命中"></div>
+    <figcaption><span><b>圖 04-1　左欄三塊</b>（從 2031 主控台裁切，294×852）。</span></figcaption>
+  </figure>
+
+  <h4 class="title">AI CLIMATE FORECAST — 預測卡</h4>
+  <div class="tblwrap"><table>
+    <thead><tr><th>欄位</th><th>資料 / 計算</th><th>說明</th></tr></thead>
+    <tbody>
+      <tr><td class="k">AI CLIMATE FORECAST ＋ v2.6</td><td class="n">#forecastCard .block-head</td><td>卡片標題（左側有綠色 live-dot）；<code>v2.6</code> 是畫面上的固定版本字樣，不是模型版號。</td></tr>
+      <tr><td class="k">2035 預測風險</td><td class="n">state.year + years</td><td>預測的<strong>終點年</strong>。<code>years = max(1, min(5, 2035 − state.year))</code>：離 2035 還有 5 年以上時看 5 年後；本截圖 2031 → 2035（4 年）。</td></tr>
+      <tr><td class="k">大字數字 <small>/100</small></td><td class="n">target</td><td>終點年的風險推演值，一位小數。由黃色實線（目前軌跡）或綠色虛線（積極行動）的終點決定，看目前選哪個情境：<code>ui.scenario</code>。</td></tr>
+      <tr><td class="k">↗ 7.5 / ↘ …</td><td class="n">target − ind.risk</td><td>終點預測與「現在」的差。正值紅色、其餘綠色（程式門檻是 delta &gt; 2 才紅）。截圖 ↗ 7.5 表示照目前路線會比現在再高 7.5 分。</td></tr>
+      <tr><td class="k">趨勢圖</td><td class="n">C.lineChart()</td><td>Y 軸 20–100、X 軸從今年到終點年。<strong>黃色實線</strong>＝目前軌跡（<code>projectRisk(current)</code>）；<strong>綠色虛線</strong>＝積極行動（每年額外韌性 +0.9、碳排 −3.5）。線的終點有小數字。</td></tr>
+      <tr><td class="k">淡黃色誤差帶</td><td class="n">forecastBand()</td><td>包住黃線的半透明範圍，顏色只有 8% 透明度。<code>conf = clamp(fx.forecast ÷ 4, 0, 1)</code>；每年 ±<code>(6 − 3.5·conf) + (1.6 − 1.1·conf)·i</code>。<strong>四項預測科技各讓 forecast +1</strong>，所以投資預測科技會讓帶子變窄。</td></tr>
+      <tr><td class="k">目前軌跡 / 積極行動</td><td class="n">.scenario-toggle<br>.active</td><td>切換大字數字與下方說明要以哪條線為準。只是顯示情境，不會改動你的分數。</td></tr>
+      <tr><td class="k">說明句</td><td class="n">.forecast-note</td><td>「若不採取額外行動」或「若加速減碳與調適」，加上終點年風險與一句「此為遊戲模型推演，非真實氣候預測。」</td></tr>
+    </tbody>
+  </table></div>
+  <div class="callout">
+    <span class="tag">已變更</span>預測卡原本右側有一塊「信心度 低 ±14」的小標籤，已於 <b>2026-12-15</b> 依需求移除（<code>commit 028e5ef</code>）。目前卡片<strong>沒有</strong>信心度欄位；<strong>圖上的誤差帶仍在</strong>，來自同一個 <code>forecastBand()</code>。顧問回覆底部的「信心度」是另一個地方，仍存在（見 §5.6）。
+  </div>
+
+  <details class="dev">
+    <summary><span class="devlabel">DEV NOTE</span>forecastBand()：誤差帶的兩個參數</summary>
+    <div class="inner">
+      <pre>const conf = clamp(fx.forecast / 4, 0, 1);       // 4 項預測科技，每項 +1
+start  = 6 − conf × 3.5;
+growth = 1.6 − conf × 1.1;
+// 第 i 年的上下界 = current[i] ± (start + growth × i)</pre>
+      <p style="margin-top:8px"><code>forecast</code> 來自 <code>aggregateEffects(state)</code> 的加總；四項科技：衛星氣候監測、AI 氣候模型、極端氣候早期預警、全球氣候數位孿生，數值都寫在 <code>data.js → TECHS[].effects.forecast</code>。</p>
+    </div>
+  </details>
+
+  <h4 class="title">GLOBAL FEED — 全球動態</h4>
+  <div class="tblwrap"><table>
+    <thead><tr><th>欄位</th><th>資料</th><th>說明</th></tr></thead>
+    <tbody>
+      <tr><td class="k">GLOBAL FEED ／ 年份</td><td class="n">#newsList 前標題</td><td>標題列右側的 <code>.feed-year</code>＝<code>state.year</code>（截圖 2031）。</td></tr>
+      <tr><td class="k">【年度事件】…</td><td class="n">currentEvent</td><td>當年度的事件尚未處理時，清單最上方會出現紅字 hot 項目：事件標題＋說明前 48 字的摘要。</td></tr>
+      <tr><td class="k">【事件處置】…</td><td class="n">stats.events 最後一筆</td><td>該年事件處理完後，改顯示「事件標題 — 你選的選項文字」；同樣是 hot。</td></tr>
+      <tr><td class="k">年度頭條</td><td class="n">D.HEADLINES</td><td><code>HEADLINES</code> 裡年份 ≤ 當年的最新 3 則，反序；年份本身就是該年度的時代背景（不是目前狀態的斷言）。今年那則會用 <code>hot</code> class。</td></tr>
+      <tr><td class="k">每列左側年份</td><td class="n">.news-year</td><td>新聞所屬年度，等於 <code>h.year</code> 或事件年份。</td></tr>
+    </tbody>
+  </table></div>
+
+  <h4 class="title">CLIMATE INTELLIGENCE / ADVISOR — 顧問入口</h4>
+  <div class="tblwrap"><table>
+    <thead><tr><th>欄位</th><th>資料</th><th>說明</th></tr></thead>
+    <tbody>
+      <tr><td class="k">AI 顧問待命中</td><td class="n">#advisorTeaser</td><td>固定狀態字樣。</td></tr>
+      <tr><td class="k">目前最需關注：非洲</td><td class="n">max(region.risk)</td><td>六區中 <code>risk</code> 最大的區；與 AI 顧問的「最危險區域」一致。</td></tr>
+      <tr><td class="k">詢問 AI 顧問 →</td><td class="n">#askAdvisorBtn</td><td>打開 AI 顧問 modal，預設回答「全球態勢摘要」（<code>openAdvisor('overview')</code>）。</td></tr>
+    </tbody>
+  </table></div>
+
+  <!-- 4.2 MAP -->
+  <h3 class="title" id="map-panel">4.2　中央：世界風險地圖</h3>
+  <figure class="shot">
+    <div class="frame"><img src="img/crop_map.png" alt="中央世界風險地圖放大截圖：標題、圖例、RISK INDEX、選取區域資訊、六個區域風險按鈕"></div>
+    <figcaption><span><b>圖 04-2　世界風險地圖</b>（從 2031 主控台裁切，910×852）。</span></figcaption>
+  </figure>
+  <div class="tblwrap"><table>
+    <thead><tr><th>欄位</th><th>選擇器 / 資料</th><th>說明</th></tr></thead>
+    <tbody>
+      <tr><td class="k">標題 WORLD RISK MAP<br>全球氣候風險分布</td><td class="n">.map-head</td><td>視覺標題，不是資料欄位。</td></tr>
+      <tr><td class="k">低 ─── 極高</td><td class="n">.map-legend</td><td>風險色階圖例。顏色不是離散的五級，而是 <code>C.riskColor(risk)</code> 連續色相：<code>risk ≤30</code> 偏綠，<code>≥80</code> 偏紅。</td></tr>
+      <tr><td class="k">地圖點陣與區名</td><td class="n">#worldmap</td><td>3,820 個等距投影網格點（<code>js/mapdots.js → window.MAP_DOTS</code>）。每區的點以該區 <code>risk</code> 上色；畫面上的區名旁數字是 <code>Math.round(risk)</code>。區塊的 hit area 供滑鼠點擊／懸停。</td></tr>
+      <tr><td class="k">RISK INDEX</td><td class="n">#mapGlobalRisk</td><td>＝<code>E.indicators(state).risk</code>，全球風險一位小數。與頂部第一張指標卡同源。</td></tr>
+      <tr><td class="k">0.0 / 本年</td><td class="n">#mapGlobalDelta</td><td>全球風險相對 <code>ui.yearStart.risk</code> 的變化，先 round1 再顯示，並自動加正號。&gt;1 字色紅、&lt;−1 綠、其餘 muted。</td></tr>
+      <tr><td class="k">右下選取 HUD <small>亞洲 / ASIA　51</small></td><td class="n">#mapSelection</td><td>顯示 <code>ui.selectedRegion</code> 的中/英文名與取整數風險；下面的 10 格條＝<code>Math.round(risk/10)</code> 格亮起。提示：「點擊區域查看詳細資料與投資選項」。</td></tr>
+      <tr><td class="k">滑過提示（tooltip）</td><td class="n">#mapTooltip</td><td>滑過任一區：區名＋risk；防災 <code>preparedness</code>、韌性 <code>resilience</code>、經濟 <code>economy</code>、暴露 <code>exposure</code>（全部取整數）。</td></tr>
+      <tr><td class="k">六區風險條</td><td class="n">#regionStrip</td><td>下方六個 <code>.region-chip</code>：區名、取整數的 risk、下方長條寬度＝<code>clamp(risk,0,100)%</code>，選中的有 <code>.active</code>。點一下＝<code>selectRegion(id)</code>：更新地圖選取並把右欄切到「區域」。</td></tr>
+    </tbody>
+  </table></div>
+  <div class="callout"><span class="tag">注意</span>紅色「高風險」不是只看數字大不大而已：<code>risk ≥ 66</code> 的地圖區塊會加上 <code>.critical</code> 樣式（視覺警示）；風險的實際扣分只在區域風險 &gt;70 時才進入計分懲罰。</div>
+
+  <!-- 4.3 RIGHT -->
+  <h3 class="title" id="right-panel">4.3　右欄：科技、政策、區域</h3>
+  <p>右欄由 <code>#rightTabs</code> 三個分頁 + <code>#rightBody</code> 可捲動內容組成。分頁關鍵字是 <code>ui.tab</code>（<code>tech</code>／<code>policy</code>／<code>region</code>）。</p>
+
+  <h4 class="title">科技分頁（技術樹／研發）</h4>
+  <figure class="shot" style="max-width:460px">
+    <div class="frame"><img src="img/crop_right_tech.png" alt="科技分頁右欄放大截圖：完整科技樹連結、四個分類 tab、科技卡、狀態與研發按鈕"></div>
+    <figcaption><span><b>圖 04-3　科技分頁欄位</b>（從 2031 主控台裁切，395×852）。</span></figcaption>
+  </figure>
+  <div class="tblwrap"><table>
+    <thead><tr><th>欄位</th><th>選擇器 / 資料</th><th>說明</th></tr></thead>
+    <tbody>
+      <tr><td class="k">EVENT PENDING 事件 banner</td><td class="n">pendingEventHTML()</td><td>只在有未處理事件時出現：標題「EVENT PENDING」、事件名、「事件尚未處理；可先完成研發，再返回這裡決策。」、按鈕「返回事件決策」。</td></tr>
+      <tr><td class="k">RESEARCH / FORECAST</td><td class="n">.section-label</td><td>左半是 <code>RESEARCH / 分類英文名</code>（依 <code>ui.techCat</code> 的 <code>D.TECH_CATS[].en</code>）；右半「完整科技樹 →」開啟 modal（見下）。</td></tr>
+      <tr><td class="k">分類 tab</td><td class="n">.cat-tabs</td><td>◎ 氣候預測 · ❖ 環境修復 · ↯ 能源革命 · ⬢ 災害防禦，各配 <code>D.TECH_CATS</code> 的顏色與 <code>glyph</code>。切換會改 <code>ui.techCat</code> 並重繪列表。</td></tr>
+      <tr><td class="k">科技卡標題列</td><td class="n">.tech-top</td><td>左：分類 glyph；中：<code>t.name</code>（中文）與 <code>t.en</code>（英文小字）；右：<code>.tech-status</code> 狀態。</td></tr>
+      <tr><td class="k">狀態膠囊</td><td class="n">.tech-status</td><td><b>已部署</b>（已在 <code>state.techs</code>）／<b>可研發</b>（前置皆達成）／<b>鎖定</b>（還缺前置）。</td></tr>
+      <tr><td class="k">效果文字</td><td class="n">t.effectText</td><td>例：「事件損害 −8%・預測精度提升」。欄位的完整編碼效果在 <code>t.effects</code>（<code>damage</code>／<code>perTurn</code>／<code>forecast</code>／<code>policyBoost</code>／<code>unlock</code>）。</td></tr>
+      <tr><td class="k">需要：…</td><td class="n">.tech-req</td><td>只有鎖定時出現，列出尚未擁有的 <code>t.requires</code> 中文名稱。</td></tr>
+      <tr><td class="k">成本</td><td class="n">.tech-cost</td><td><code>$</code> = <code>t.cost.funds</code>；<code>◇</code> = <code>t.cost.research</code>。兩個都要夠才能研發。</td></tr>
+      <tr><td class="k">右下的按鈕 / 狀態</td><td class="n">.tech-bottom</td><td>未擁有：<code>研發</code>（資源與 AP 都夠才可按；不夠時 disabled，文字仍是「研發」）。前置不足：「未解鎖」disabled。已擁有：顯示 <code>✓ 已部署</code>。</td></tr>
+    </tbody>
+  </table></div>
+
+  <figure class="shot">
+    <div class="frame"><img src="img/05_tech_tree.png" alt="完整科技樹 modal：四類十六張科技卡，以線連接前置關係，右上角有已部署、可研發、未解鎖圖例"></div>
+    <figcaption><span><b>圖 04-4　完整科技樹（全域 modal）</b> — 四類各 4 張卡，以格線與依賴線連起。右上圖例：已部署／可研發／未解鎖；卡片上的 <code>需要 …</code> 是未滿足的前置。</span></figcaption>
+  </figure>
+  <div class="tblwrap"><table>
+    <thead><tr><th>科技樹欄位</th><th>說明</th></tr></thead>
+    <tbody>
+      <tr><td class="k">標題 TECHNOLOGY TREE／全球研發路線</td><td>由「完整科技樹 →」或事件卡的「前往研發 →」開啟。</td></tr>
+      <tr><td class="k">圖例</td><td>綠＝已部署、青＝可研發、灰＝未解鎖，對應卡片的 class。</td></tr>
+      <tr><td class="k">分類列</td><td>四欄並排：每個分類的 glyph、中文名、英文名與顏色。</td></tr>
+      <tr><td class="k">科技卡</td><td>每張：分類 glyph、中文名、英文名、<code>$資金 ◇科研</code>、<code>tc-state</code>：✓ 已部署／可研發／資源不足／需要 …。</td></tr>
+      <tr><td class="k">依賴線</td><td>每張卡的 <code>requires</code> 往上游連線；前置已部署是實線，還沒的是虛線（<code>stroke-dasharray</code>）。</td></tr>
+    </tbody>
+  </table></div>
+
+  <h4 class="title">政策分頁（全球政策）</h4>
+  <figure class="shot">
+    <div class="frame"><img src="img/03_policy.png" alt="政策分頁截圖：右欄列出全球政策卡，含說明、效果、費用、執行按鈕與已執行狀態"></div>
+    <figcaption><span><b>圖 04-5　政策分頁</b>（2031 年，1600×1040）。<code>POLICY / 全球政策</code> 右側顯示目前 AP。</span></figcaption>
+  </figure>
+  <div class="tblwrap"><table>
+    <thead><tr><th>欄位</th><th>資料</th><th>說明</th></tr></thead>
+    <tbody>
+      <tr><td class="k">POLICY / 全球政策　＋　3 AP 可用</td><td class="n">.section-label</td><td>右邊是 <code>${state.ap} AP 可用</code>。</td></tr>
+      <tr><td class="k">政策名稱 / 英文名</td><td class="n">p.name / p.en</td><td>六張政策卡（例如：碳定價機制 CARBON PRICING、全球糧食儲備 FOOD RESERVE…）。左側 glyph 來自 <code>p.glyph</code>。</td></tr>
+      <tr><td class="k">已執行 / 次數</td><td class="n">.policy-count</td><td>只在已執行過出現：不可重複者顯示「已執行」；可重複者（例如國際合作峰會）顯示 <code>count/max</code>。已執行卡片會加 <code>.active</code>。</td></tr>
+      <tr><td class="k">描述</td><td class="n">p.desc</td><td>一句話政策說明。</td></tr>
+      <tr><td class="k">效果框</td><td class="n">p.effectText</td><td>字串以「；」切成每一行：前半是立即效果、後半是每年效果（例如「立即碳排 −3、穩定 −2」「每年碳排 −2.2、資金 +3、穩定 −0.2」）。實際邏輯在 <code>e.enactPolicy()</code>。</td></tr>
+      <tr><td class="k">成本</td><td class="n">$funds　🤝cooperation</td><td><code>$</code>＝<code>p.cost.funds</code>；有 <code>p.cost.cooperation</code> 就顯示握手圖示＋數字。無資金成本時顯示 <code>$0</code>。</td></tr>
+      <tr><td class="k">執行按鈕</td><td class="n">data-policy</td><td>可按時顯示「執行」；不能按時會 disabled，文字改成原因：<code>已執行</code>／<code>已達執行上限</code>／<code>行動點不足</code>／<code>資金不足</code>／<code>國際合作不足</code>。</td></tr>
+    </tbody>
+  </table></div>
+
+  <h4 class="title">區域分頁（區域管理）</h4>
+  <figure class="shot">
+    <div class="frame"><img src="img/04_region.png" alt="區域分頁截圖：六區選擇列、非洲的詳細數據、防災能力等四格指標，以及三種區域投資卡"></div>
+    <figcaption><span><b>圖 04-6　區域分頁</b>（2031 年、已選非洲，1600×1040）。</span></figcaption>
+  </figure>
+  <div class="tblwrap"><table>
+    <thead><tr><th>欄位</th><th>資料</th><th>說明</th></tr></thead>
+    <tbody>
+      <tr><td class="k">REGION / 區域管理　＋　3 AP 可用</td><td class="n">.section-label</td><td>右邊顯示 <code>state.ap</code>。</td></tr>
+      <tr><td class="k">六區選擇列</td><td class="n">.region-select</td><td>六個小按鈕（亞洲…大洋洲），各帶風險色圓點；選中的加 <code>.on</code>。點擊＝<code>selectRegion()</code>。</td></tr>
+      <tr><td class="k">區碼 / 區名 / 英文名・人口</td><td class="n">def.code / def.name / def.en / def.population</td><td>例如 <code>AF 非洲 AFRICA · 人口 1.4B</code>。<code>code</code> 是 D.REGIONS 的短碼（AS/EU/AF/NA/SA/OC），人口是靜態展示字串。</td></tr>
+      <tr><td class="k">RISK 大字</td><td class="n">Math.round(r.risk)</td><td>四捨五入的區域風險 0–100，顏色用 <code>C.riskColor</code>。同一數值也會出現在地圖標籤與區域卡。</td></tr>
+      <tr><td class="k">區域名稱下的簡介</td><td class="n">def.blurb</td><td>一句角色設定（例如非洲「水資源與糧食系統最脆弱…」）。</td></tr>
+      <tr><td class="k">防災能力</td><td class="n">r.preparedness</td><td>0–100；高＝事件衝擊較低。每年有 <code>perTurn.preparedness</code>，政策與投資可加。影響 <code>eventInfo()</code> 的在地準備減免（prep/region.preparedness/350，最多 0.25）。</td></tr>
+      <tr><td class="k">環境韌性（區）</td><td class="n">r.resilience</td><td>0–100；會平均進全球環境韌性，也每年降低區域風險（<code>r.resilience × 0.012</code> 的 mitigation）。</td></tr>
+      <tr><td class="k">經濟承受力</td><td class="n">r.economy</td><td>0–100。事件與區域投資會修改它；目前<strong>未接入任何計分或年度公式</strong>（純展示狀態，改數值時不要以為它會影響分數）。</td></tr>
+      <tr><td class="k">人口暴露</td><td class="n">r.exposure</td><td>靜態權重（例：非洲 78）。用於全球風險的暴露加權，以及顧問診斷文案的高暴露提醒；目前不會隨時間變動。</td></tr>
+      <tr><td class="k">INVEST / 立即投資 — 三張行動卡</td><td class="n">data-region-action</td><td>防災基礎建設、生態復育工程、社會韌性計畫；各 1 AP＋資金（卡片右上 <code>.action-cost</code>）。底部會寫「地區名 · 立即生效」。</td></tr>
+      <tr><td class="k">行動卡的說明</td><td class="n">regionEffectText()</td><td>由 <code>a.effect</code> 乘上倍率後產生的文字，例：「風險 −2・韌性 +6・碳排 −0.8・經濟 +1」。</td></tr>
+      <tr><td class="k">重複投資提示</td><td class="n">.diminish</td><td>當同一區同一項已投資過（或政策加成不是 1）才出現：「下一次：第 N 次（已投資 k 次）・含政策加成 ×1.15・實際效果 ×0.82」。</td></tr>
+      <tr><td class="k">投資按鈕</td><td class="n">data-region-action</td><td>可按時「投資」；不能按時 disabled 並顯示原因（<code>行動點不足</code>／<code>資金不足</code>）。</td></tr>
+    </tbody>
+  </table></div>
+
+  <details class="dev">
+    <summary><span class="devlabel">DEV NOTE</span>區域投資的成本與遞減公式</summary>
+    <div class="inner">
+      <pre>count     = state.stats.regionActions 中「同一區＋同一 action」的次數
+funds     = Math.round(a.cost.funds × (1 + count × 0.18))       // 每做一次 +18%（複利式，不是等比）
+multiplier= Math.max(0.35, 0.82 ^ count)                          // 每做一次 ×0.82，最低 0.35
+boost     = 1 + aggregateEffects(state).policyBoost               // 全球氣候數位孿生提供 +0.15
+實際效果  = a.effect 各欄位 × multiplier × boost</pre>
+      <p style="margin-top:8px">三個區域行動的原始效果（<code>data.js → REGION_ACTIONS</code>）：防災基礎建設 $20／防災 +8、風險 −4、穩定 +0.5、經濟 +1；生態復育工程 $18／韌性 +6、風險 −2、碳排 −0.8、經濟 +1；社會韌性計畫 $15／韌性 +3、穩定 +1.5、經濟 +2。每次都是 1 AP、立即生效。</p>
+    </div>
+  </details>
+</section>
+
+<!-- ============================= 05 FLOWS ============================= -->
+<section class="sec" id="flows">
+  <div class="kicker">05 / FLOW SCREENS &amp; MODALS</div>
+  <h2 class="title">事件與年度結算：會在畫面中央跳出來的視窗</h2>
+  <p class="lede">所有 modal 都掛在 <code>#modalRoot</code>。可以按右上角 ✕ 或 <code>Esc</code> 關閉。事件視窗關掉不會消失——事件會保留到處理為止；其他 modal 只是提示。以下依遊玩順序出場。</p>
+
+  <!-- 5.1 -->
+  <h3 class="title">5.1　NEWS FLASH — 新聞快報</h3>
+  <figure class="shot">
+    <div class="frame"><img src="img/14_newsflash.png" alt="新聞快報全屏標示：NEWS FLASH 新聞快報、2026 年度事件、亞洲、高風險與標題亞洲極端高溫警報"></div>
+    <figcaption><span><b>圖 05-1　NEWS FLASH</b> — 新年度事件進場前約 3 秒的過場（<code>#newsFlash</code>）。</span></figcaption>
+  </figure>
+  <div class="tblwrap"><table>
+    <thead><tr><th>欄位</th><th>內容</th></tr></thead>
+    <tbody>
+      <tr><td class="k">NEWS FLASH／新聞快報</td><td>固定標頭。左上有一個紅點與 <code>NEWS FLASH</code> 字樣。</td></tr>
+      <tr><td class="k"><code>#nfMeta</code></td><td>「<b>年分 年度事件 · 地區 · 嚴重度</b>」例：<code>2026 年度事件 · 亞洲 · 高風險</code>。severity 來自事件資料；global 事件顯示「全球」。</td></tr>
+      <tr><td class="k"><code>#nfTitle</code></td><td>事件標題（大字），例：亞洲極端高溫警報。</td></tr>
+      <tr><td class="k">底部時間條／版權字</td><td>底部細線是動畫倒數；右下 <code>GLOBAL CLIMATE MANAGEMENT CENTER</code>。</td></tr>
+      <tr><td class="k">行為</td><td>總長約 3,020ms；2,680ms 開始淡出。若使用者系統開啟 <code>prefers-reduced-motion: reduce</code>，會直接跳到事件視窗。同一局同一事件只看一次（<code>ui.lastNewsFlash</code> 記 key）。</td></tr>
+    </tbody>
+  </table></div>
+
+  <!-- 5.2 -->
+  <h3 class="title">5.2　年度事件視窗 — 決策卡</h3>
+  <figure class="shot">
+    <div class="frame"><img src="img/06_event_2031.png" alt="2031 年度事件視窗：大洋洲海岸風暴，左側描述與 AI 分析，右側四個選項卡"></div>
+    <figcaption><span><b>圖 05-2　年度事件視窗</b>（2031 大洋洲海岸風暴，1600×1000）。左半是情報、右半是選項。</span></figcaption>
+  </figure>
+
+  <h4 class="title">左半：事件資訊</h4>
+  <div class="tblwrap"><table>
+    <thead><tr><th>欄位</th><th>資料 / 選擇器</th><th>說明</th></tr></thead>
+    <tbody>
+      <tr><td class="k">EVT-006</td><td class="n">ev.code</td><td>事件流水號，依 <code>D.EVENTS[].code</code>（EVT-001…EVT-010）。</td></tr>
+      <tr><td class="k">高風險 / 全球風險 / …</td><td class="n">ev.severity</td><td>嚴重度標籤，決定色塊（<code>sev-global</code>／<code>sev-critical</code>／<code>sev-high</code>）。</td></tr>
+      <tr><td class="k">2031.02 / 大洋洲</td><td class="n">ev.date / ev.region</td><td>事件日期與地區；<code>region === 'global'</code> 時顯示「全球」。</td></tr>
+      <tr><td class="k">標題</td><td class="n">ev.title</td><td>大字標題。</td></tr>
+      <tr><td class="k">FLOOD ALERT · 事件將對區域狀態造成即時影響</td><td class="n">ev.hazard</td><td><code>hazard.toUpperCase()</code> + 固定文字；hazard 例如 heat／drought／fire／water／food／geo／tipping／final。</td></tr>
+      <tr><td class="k">描述段</td><td class="n">ev.desc</td><td>事件背景，約 2–3 行。</td></tr>
+      <tr><td class="k">POSSIBLE IMPACTS</td><td class="n">ev.impacts[]</td><td>三點影響條列（文案提醒，不會單獨另計數值）。</td></tr>
+      <tr><td class="k">AI PREDICTIVE ANALYSIS</td><td class="n">ev.ai</td><td>規則式的事件建議文案；下方接防護傘。</td></tr>
+      <tr><td class="k">目前防護傘</td><td class="n">.ai-note</td><td>「科技防護 −43% · 在地準備 −19% · 國際合作 −9%」，三個百分比分別來自 <code>eventDamageReduction()</code>、<code>prep = clamp(preparedness/350, 0, 0.25)</code>、<code>coop = clamp(cooperation/800, 0, 0.12)</code>。最後固定一句模型警語。</td></tr>
+    </tbody>
+  </table></div>
+
+  <h4 class="title">右半：選項卡（四個）</h4>
+  <div class="tblwrap"><table>
+    <thead><tr><th>欄位</th><th>資料 / 選擇器</th><th>說明</th></tr></thead>
+    <tbody>
+      <tr><td class="k">管理員，你要如何處理？／選擇一項行動</td><td class="n">.opt-title</td><td>選項區的固定標題。</td></tr>
+      <tr><td class="k">標籤 pill</td><td class="n">opt.tag</td><td>分類色標：科技／政策／救援／風險／合作／取捨／投資／高風險／治理／研究／總動員／備援／減碳。標籤只影響樣式（「風險」會變紅），不是硬性規則。</td></tr>
+      <tr><td class="k">預估損害：低／中／高</td><td class="n">damageBand(totalMitigation)</td><td>由 <code>totalMitigation = clamp(科技防護 + 在地準備 + 國際合作 + opt.mitigation, 0, 0.92)</code> 分級：≥0.75 低、≥0.50 中，其餘高。有三條小色條輔助；字面上有「依遊戲模型估算」的 title。</td></tr>
+      <tr><td class="k">選項名稱</td><td class="n">opt.label</td><td>例：智慧防洪系統、海岸退縮與社區搬遷。</td></tr>
+      <tr><td class="k">成本</td><td class="n">opt.cost</td><td><code>$</code>資金／<code>◇</code>科研／🤝合作；三種都沒有時顯示「無需資源」。注意：<strong>選項不消耗 AP</strong>。</td></tr>
+      <tr><td class="k">🔒 尚未研發：…</td><td class="n">opt.requires</td><td>科技未解鎖：卡片變 <code>locked-tech</code> 的 div，不可點，也不能用鍵盤選。下方可能顯示「前往研發 →」「先完成前置科技」或資源不足的說明。</td></tr>
+      <tr><td class="k">🔒 需要政策：…</td><td class="n">opt.requiresPolicy</td><td>沒有對應 flag（FoodReserve／geoDeployed）時顯示；按鈕 disabled。<code>optionAvailable()</code> 單一入口。</td></tr>
+      <tr><td class="k">預估全球風險／預估區域風險 ＋N</td><td class="n">.opt-est</td><td>選這個選項<strong>會讓風險變化多少</strong>（正＝更糟、負＝降險），不是「成功機率」。它是<strong>試算 Δ 值</strong>：在 state 複本上真的呼叫一次 <code>applyEventOption()</code> 再算差異，與選後的實際結算一致。</td></tr>
+      <tr><td class="k">AI 建議 ribbon</td><td class="n">.recommended</td><td>依 mitigation、穩定／韌性收益與成本加權算出最高分的可用選項，標藍色小 ribbon；是建議不是強制。</td></tr>
+      <tr><td class="k">底部提醒</td><td class="n">.ev-footnote</td><td>「尚未準備好？關閉視窗後可先前往科技樹；事件會保留到處理為止。」</td></tr>
+      <tr><td class="k">鍵盤 1–4／Esc</td><td class="n">onKeyDown()</td><td>數字對應<strong>原始選項編號 1–4</strong>（含被鎖的選項，會顯示 toast 原因）；Esc 關閉。2026-12 修正不再用壓縮按鈕索引。</td></tr>
+    </tbody>
+  </table></div>
+
+  <figure class="shot">
+    <div class="frame"><img src="img/07_event_2026_locked.png" alt="2026 年首個事件：第一個選項被鎖：顯示🔒尚未研發：城市降溫系統與「前往研發」，其他三個選項可用"></div>
+    <figcaption><span><b>圖 05-3　被鎖住的選項長什麼樣</b>（2026 開場「亞洲極端高溫警報」）。第一個科技選項需要「城市降溫系統」；卡片顯示「🔒 尚未研發：城市降溫系統」與「前往研發 →」。</span></figcaption>
+  </figure>
+
+  <!-- 5.3 -->
+  <h3 class="title">5.3　DECISION EXECUTED — 決策結果</h3>
+  <figure class="shot" style="max-width:780px">
+    <div class="frame"><img src="img/08_outcome.png" alt="決策結果視窗：DECISION EXECUTED、智慧防洪系統、結果文字與4個指標變化格"></div>
+    <figcaption><span><b>圖 05-4　決策結果彈窗</b>（1600×1000，截圖中央）。</span></figcaption>
+  </figure>
+  <div class="tblwrap"><table>
+    <thead><tr><th>欄位</th><th>資料</th><th>說明</th></tr></thead>
+    <tbody>
+      <tr><td class="k">DECISION EXECUTED ＋勾號</td><td class="n">.outcome-modal</td><td>標示選項已執行。</td></tr>
+      <tr><td class="k">選項名稱</td><td class="n">res.option.label</td><td>你剛選的選項（例：智慧防洪系統）。</td></tr>
+      <tr><td class="k">結果文字</td><td class="n">res.outcome</td><td>事件選項的敘事結果。</td></tr>
+      <tr><td class="k">全球風險 / 文明穩定 / 碳排壓力</td><td class="n">res.globalDelta</td><td>全球指標的實際變化 <code>round1(after − before)</code>；好壞顏色依方向（風險與碳排下降綠；穩定上升綠）。</td></tr>
+      <tr><td class="k">第 4 格：區域風險 或 環境韌性</td><td class="n">res.regionDelta?.risk<br>res.globalDelta.resilience</td><td>地區事件顯示<strong>區域風險</strong>；全球事件沒有單區資料，改顯示<strong>環境韌性</strong>。</td></tr>
+      <tr><td class="k">返回指揮中心 →</td><td class="n">[data-close]</td><td>關閉結果視窗；主控台已經更新（狀態在選擇時就寫入）。</td></tr>
+    </tbody>
+  </table></div>
+
+  <!-- 5.4 -->
+  <h3 class="title">5.4　END TURN — 仍有行動點未使用</h3>
+  <figure class="shot" style="max-width:760px">
+    <div class="frame"><img src="img/09_ap_confirm.png" alt="確認視窗：END TURN 仍有行動點未使用、剩餘 AP 3、每點轉為4美元緊急預算共12美元、繼續規劃或結束年度"></div>
+    <figcaption><span><b>圖 05-5　AP 未用完的確認視窗</b>（1600×1000）。</span></figcaption>
+  </figure>
+  <div class="tblwrap"><table>
+    <thead><tr><th>欄位</th><th>資料 / 文字</th></tr></thead>
+    <tbody>
+      <tr><td class="k">END TURN / 仍有行動點未使用 / 大數字</td><td>大數字＝<code>state.ap</code>；此畫面只會在按「結束年度」且 <code>state.ap &gt; 0</code> 時出現。</td></tr>
+      <tr><td class="k">說明句</td><td>「你還有 N 點行動點。結束年度後，每點會轉為 $4 緊急預算（共 $N×4），氣候模擬會繼續推進。確定要現在結束年度嗎？」</td></tr>
+      <tr><td class="k">繼續規劃</td><td><code>data-close</code>：關閉視窗，留在主控台。</td></tr>
+      <tr><td class="k">結束年度</td><td><code>data-confirm-end</code>：關閉並執行 <code>doEndYear()</code> → <code>E.endYear(state)</code>。</td></tr>
+    </tbody>
+  </table></div>
+
+  <!-- 5.5 -->
+  <h3 class="title">5.5　年度結算 — YEAR 2031 COMPLETE</h3>
+  <figure class="shot">
+    <div class="frame"><img src="img/10_summary.png" alt="2031 年度結算視窗：CLIMATE OUTCOME 四項指標變化與新值、NEXT YEAR BUDGET、說明句、下一事件按鈕與底部一行小品語"></div>
+    <figcaption><span><b>圖 05-6　年度結算視窗</b>（2031，1600×1000）。底部那行「文明的偉大不在征服自然…」是新增的隨機小品語。</span></figcaption>
+  </figure>
+  <div class="tblwrap"><table>
+    <thead><tr><th>欄位</th><th>資料 / 選擇器</th><th>說明</th></tr></thead>
+    <tbody>
+      <tr><td class="k">YEAR 2031 COMPLETE → 2031 年度結算</td><td class="n">yearBefore</td><td>剛結束的年度。</td></tr>
+      <tr><td class="k">31→32</td><td class="n">.summary-year</td><td>年份後兩碼；顯示 <code>31→32</code> 表示結算 2031 進入 2032。<code>yearAfter</code> 來自 endYear() 的回傳。</td></tr>
+      <tr><td class="k">CLIMATE OUTCOME</td><td class="n">before → after</td><td>左欄四列：<code>+0.8 → 47.6</code> 是「本次變化 → 新值」。指標依序：全球氣候風險、文明穩定度、環境韌性、碳排壓力；小數一位。顏色依好壞。</td></tr>
+      <tr><td class="k">NEXT YEAR BUDGET</td><td class="n">res.income</td><td>右欄四項：資金 +N、科研點數 +N、國際合作 +N、行動點重設 3 AP。若有用剩 AP，中間會多一列「未用 AP ×N・+$4N」。</td></tr>
+      <tr><td class="k">提醒句</td><td class="n">.summary-note</td><td>若跨階段：「⚠ 進入新階段：階段名。階段描述」；否則固定：「氣候系統具有慣性：今年的政策效果會在未來數年逐步顯現。」</td></tr>
+      <tr><td class="k">處理 2032 年度事件 →</td><td class="n">[data-summary-continue]</td><td>依 <code>state.currentEvent</code> 決定文案：「處理 YYYY 年度事件」或「進入 YYYY 年」。按下後前往事件（會先播 NEWS FLASH）或直接回主控台。</td></tr>
+      <tr><td class="k">小品語</td><td class="n">.summary-epigraph</td><td>最底部置中的 11.5px 小字，顏色 muted、透明度 0.62，上方有一條 7% 分隔線。從 <code>D.EPIGRAPHS</code> 六句隨機抽一句（<code>pickEpigraph()</code>），避開與上一次相同。<strong>沒有標題、沒有出處</strong>，不是資料。內容見 §07。</td></tr>
+    </tbody>
+  </table></div>
+
+  <!-- 5.6 -->
+  <h3 class="title">5.6　AI 氣候顧問</h3>
+  <figure class="shot">
+    <div class="frame"><img src="img/11_advisor.png" alt="AI 氣候顧問視窗：五個問題按鈕、回覆標題與內容、條列、底部信心度與免責文字"></div>
+    <figcaption><span><b>圖 05-7　AI 氣候顧問</b>（「全球態勢摘要」，2031 年存檔）。</span></figcaption>
+  </figure>
+  <div class="tblwrap"><table>
+    <thead><tr><th>欄位</th><th>資料 / 選擇器</th><th>說明</th></tr></thead>
+    <tbody>
+      <tr><td class="k">標題 AI 氣候顧問<br>CLIMATE INTELLIGENCE / DECISION SUPPORT</td><td class="n">.advisor-head</td><td>右側橢圓 Orb 圖示是 CSS 裝飾。</td></tr>
+      <tr><td class="k">五個問題按鈕</td><td class="n">.advisor-q</td><td>「現在最危險的區域？」「優先研發什麼？」「五年後會怎樣？」「〈所選區域〉風險診斷」「全球態勢摘要」。點擊＝<code>askAdvisor(kind)</code>；<code>ui.advisorKind</code>。</td></tr>
+      <tr><td class="k">回覆標題</td><td class="n">.aa-title</td><td>由 <code>E.advisor()</code> 回傳的 <code>title</code>：高風險區域掃描／優先研發建議／五年情境推演／××風險診斷／全球態勢摘要。</td></tr>
+      <tr><td class="k">回答內文</td><td class="n">answer.body</td><td>一段文字。內容取自 <code>engine.js → advisor(state, kind, regionId)</code> 的模板，填目前指標、區域狀態與推演。</td></tr>
+      <tr><td class="k">條列 bullets</td><td class="n">answer.bullets[]</td><td>2–4 點細節，例如成本、風險來源、五年推演軌跡；不是固定數量。</td></tr>
+      <tr><td class="k">信心度：中</td><td class="n">.aa-confidence</td><td><code>answer.confidence</code>，由 <code>fx.forecast</code> 決定：≥3 高、≥1 中、否則低。這是<strong>規則式的等級字串</strong>，不是統計信賴區間。後方再顯示「· 基於 YYYY 年遊戲狀態」。</td></tr>
+      <tr><td class="k">底部免責字</td><td class="n">.advisor-disclaimer</td><td>「本顧問以遊戲內數值與預設規則生成建議，不是真實 AI 模型，也不構成真實氣候預測或政策建議。」</td></tr>
+    </tbody>
+  </table></div>
+
+  <details class="dev">
+    <summary><span class="devlabel">DEV NOTE</span>advisor() 的五種回答與注意事項</summary>
+    <div class="inner">
+      <ul style="padding-left:18px;margin:6px 0 10px">
+        <li><b>danger</b>「高風險區域掃描」：風險最高兩區的 risk／防災／韌性與加碼建議。</li>
+        <li><b>tech</b>「優先研發建議」：從可負擔科技挑一項；若尚未擁有預測類科技，優先挑衛星。沒有可負擔者會說下一個節點。</li>
+        <li><b>future</b>「五年情境推演」：projectRisk 目前／積極兩條軌跡；注意此題的隱藏文字仍有「不確定性：〈confidence〉」，語意與字串不一致（見 §08 待修）。</li>
+        <li><b>region</b>「××風險診斷」：列出驅動風險的因素與建議。</li>
+        <li><b>overview</b>「全球態勢摘要」：四個指標、剩餘 AP／資源、五年推演。</li>
+      </ul>
+      <p>五種回答都由同一個 <code>advisor()</code> 回傳 <code>{title, body, bullets, confidence, tone}</code>；<code>tone</code> 影響部分題底色（danger/info）。這是規則函式，<strong>沒有網路呼叫</strong>，之後若要換真 LLM 也只需要換這個函式的介面。</p>
+    </div>
+  </details>
+
+  <!-- 5.7 -->
+  <h3 class="title">5.7　任務說明（地球管理員任務簡報）</h3>
+  <figure class="shot" style="max-width:760px">
+    <div class="frame"><img src="img/12_help.png" alt="任務簡報視窗：每年流程、核心取捨、底部提示文字與了解開始管理按鈕"></div>
+    <figcaption><span><b>圖 05-8　#helpBtn 打開的任務簡報</b>（1600×1000）。內容是固定的遊戲入門說明。</span></figcaption>
+  </figure>
+  <p class="small muted">欄位：<b>每年流程</b>（三列：處理事件／投資／結束年度，右側寫事件不耗 AP、每項 1 AP、3 AP 一年）、<b>核心取捨</b>（三列：短期救援 vs 長期減碳、防災投資 vs 生態修復、全球合作 vs 區域自保）、底部說明與按鈕「了解，開始管理」。</p>
+</section>
+
+<!-- ============================= 06 REPORT ============================= -->
+<section class="sec" id="report">
+  <div class="kicker">06 / THE TEN-YEAR REPORT</div>
+  <h2 class="title">十年報告與結局：最後一頁會給玩家什麼</h2>
+  <p class="lede">第 10 次「結束年度」後，<code>doEndYear()</code> 會把 <code>state.gameOver</code> 設為 true 並在 450ms 後呼叫 <code>openEnding()</code>。這不是 <code>#modalRoot</code> 的彈窗，而是覆蓋全螢幕的 <code>#reportRoot</code>（有自己的捲動、可列印）。下列數值都是同一份 <code>E.report(state)</code> 的結果。</p>
+
+  <figure class="shot">
+    <div class="frame"><img src="img/13_report.png" alt="十年報告完整截圖：S 級地球重生、70.4 分，含十年風險曲線、區域影響、反事實模擬、治理畫像、指標拆解與決策年表"></div>
+    <figcaption><span><b>圖 06-1　十年報告全貌</b>（S 結局「地球重生」，70.4 分，1600×1500 完整頁）。決策年表區塊內部還有獨立捲動條。</span></figcaption>
+  </figure>
+
+  <h3 class="title">6.1　頁首：結局、分數與總評</h3>
+  <div class="tblwrap"><table>
+    <thead><tr><th>欄位</th><th>資料 / 選擇器</th><th>說明</th></tr></thead>
+    <tbody>
+      <tr><td class="k">等級大字 S/A/B/C/F</td><td class="n">.grade-block .grade</td><td>結局等級；底色依 <code>end.color</code>。下方小字固定「ENDING / 2035」。</td></tr>
+      <tr><td class="k">結局標題／描述</td><td class="n">end.title／end.desc</td><td>S 地球重生、A 成功轉型、B 勉強生存、C 文明衰退、F 最後防線失守。取自 <code>D.ENDINGS</code>；2026-12-15 後<strong>五個結局都已移除 <code>quote</code></strong>，報告不再有引語區塊。</td></tr>
+      <tr><td class="k">70.4 / FINAL SCORE</td><td class="n">.score-ring</td><td>最終總分 <code>end.score.toFixed(1)</code>，中間大字、外圍環形進度（CSS <code>conic-gradient</code>，<code>--p: score; --c: gradeColor</code>）。分數公式見 §7.3。</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3 class="title">6.2　左欄：三張圖說你的十年</h3>
+  <div class="tblwrap"><table>
+    <thead><tr><th>區塊 / 欄位</th><th>資料 / 選擇器</th><th>說明</th></tr></thead>
+    <tbody>
+      <tr><td class="k">十年風險曲線</td><td class="n">C.historyChart(rep.history)</td><td>每年一筆 snapshot 的 <code>risk</code>；X 軸 26–35 縮寫年、Y 軸 20–100。開頭不是 0，是 2026 的初始風險。</td></tr>
+      <tr><td class="k">區域影響 <small>Δ RISK</small></td><td class="n">rep.regionImpact</td><td>六區的 <code>delta = end − start</code>（start 為 <code>D.REGIONS[].risk</code> 初始值，不是年度開始）；依 delta 由大到小排序。橫條長度＝期末 risk；灰色短刻度是起始值；右側 ±一位小數。</td></tr>
+      <tr><td class="k">反事實模擬</td><td class="n">rep.counterfactuals</td><td>五條路線：<b>你的治理路線</b>（actual）、<b>完全不行動</b>（none）、<b>早期預警優先</b>（warning）、<b>能源轉型優先</b>（energy）、<b>生態復原優先</b>（restore）。每列右側大字是該路線最終風險，小字是「分數 N」，橫條是風險值。下方註明是同一氣候模型的假設推演，不是已證實的未來。</td></tr>
+    </tbody>
+  </table></div>
+  <details class="dev">
+    <summary><span class="devlabel">DEV NOTE</span>反事實的 5 條路線用什麼算？</summary>
+    <div class="inner">
+      <pre>actual  = 真實這局的 indicators / scoreState
+none    = simulateAlternative([], shock=2.4)
+warning = simulateAlternative(['satellite','ai-model','early-warning'], shock=0.9)
+energy  = simulateAlternative(['solar','wind','smart-grid','storage'], shock=2.4)
+restore = simulateAlternative(['forest','ocean','soil-carbon','eco-restore'], shock=2.0)</pre>
+      <p style="margin-top:8px"><code>simulateAlternative</code> 用 <code>newGame(424242)</code> 建立固定種子、換上該路線科技、<code>rngNoise=null</code>，逐年以固定 shock 的 <code>applyPhysics(deterministic:true)</code> 推進（沒有事件系統）。所以這是「同一個氣候模型、不同科技組合」的假設性對照。</p>
+    </div>
+  </details>
+
+  <h3 class="title">6.3　右欄：治理畫像、指標拆解、決策年表</h3>
+  <div class="tblwrap"><table>
+    <thead><tr><th>欄位</th><th>資料 / 計算</th><th>說明</th></tr></thead>
+    <tbody>
+      <tr><td class="k">治理畫像・最高風險年度</td><td class="n">rep.worst</td><td><code>history</code> 裡 <code>risk</code> 最高的那一筆；大字是年份，小字「風險 XX.X」。</td></tr>
+      <tr><td class="k">治理畫像・投入最多領域</td><td class="n">rep.topCat</td><td>依 <code>state.stats.techPurchases</code> 的張數分組，取最多的科技「分類」名稱（氣候預測／環境修復／能源革命／災害防禦）；若沒有任何研發顯示「尚未投入」。小字「N 項科技」＝<code>state.techs.length</code>。</td></tr>
+      <tr><td class="k">治理畫像・事件緩解率</td><td class="n">rep.mitigated / rep.eventCount</td><td>顯示 <code>Math.round(mitigated/eventCount×100)%</code>，小字 <code>mitigated / eventCount 次</code>。<strong>新定義</strong>：只計「所選選項真的具備緩解效果」的事件——<code>opt.mitigation &gt; 0</code>，或 <code>effect.risk &lt; 0</code>、<code>global.risk &lt; 0</code>、<code>global.riskAll &lt; 0</code>。舊版用「風險變化 &lt; 3」會把完全不作為也算成 89%，已修正。<br>tooltip：「選擇具緩解效果（可降低風險）選項的事件比例」。</td></tr>
+      <tr><td class="k">治理畫像・最終評分</td><td class="n">end.score；<code>end.grade</code></td><td>與頁首相同的總分；小字是「S 級結局」。</td></tr>
+      <tr><td class="k">指標拆解</td><td class="n">end.parts</td><td>四條：氣候控制、環境韌性、文明穩定、碳排控制；數值 0–100。顏色門檻在渲染時是 &gt;65 綠、&gt;40 琥珀、其餘紅。<br>氣候控制 = clamp(100 − risk×1.2)；環境韌性 = 全球平均 resilience；文明穩定 = state.stability；碳排控制 = 100 − carbon。下方註明「評分綜合…並對高風險區域施加懲罰」。</td></tr>
+      <tr><td class="k">決策年表</td><td class="n">state.stats.events</td><td>每列：年份／事件標題／你選的選項（<code>el-year / el-title / el-choice</code>）。容器 <code>max-height:280px; overflow:auto</code>，所以 10 列要自己捲。</td></tr>
+      <tr><td class="k">底部免責字</td><td class="n">.report-disclaimer</td><td>「本作所有數值、AI 分析、預測與反事實模擬皆為遊戲設計，不是真實氣候觀測或預測…」。</td></tr>
+      <tr><td class="k">三個頁尾按鈕</td><td class="n">.report-actions</td><td>返回指揮中心（<code>data-report-close</code>）、列印／儲存 PDF（<code>window.print()</code>，有 A4 print CSS）、重新開始十年模擬（<code>data-report-restart</code> → 確認 dialog）。</td></tr>
+      <tr><td class="k">頁腳狀態</td><td class="n">.report-footer</td><td><code>EARTH STATUS: STABLE</code>（S）／<code>FRAGILE</code>（其他中間等級）／<code>FAILED</code>（F）。</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3 class="title">6.4　五種結局的門檻</h3>
+  <div class="tblwrap"><table>
+    <thead><tr><th>等級</th><th>結局</th><th>條件（由上而下檢查，先命中者）</th><th>報告狀態字</th></tr></thead>
+    <tbody>
+      <tr><td class="k">F</td><td>最後防線失守 <small>SYSTEM FAILURE</small></td><td><code>state.collapse</code>；或 穩定度 &lt;30；或 <code>risk ≥90</code>；或 <code>score &lt;40</code>。<br>（<code>collapse</code> 由 <code>checkCollapse()</code>：穩定度 ≤12、風險 ≥96、任一區風險 ≥99）</td><td>FAILED</td></tr>
+      <tr><td class="k">S</td><td>地球重生 <small>PLANET REBORN</small></td><td><code>score ≥69</code> 且 <code>risk ≤46</code> 且 <code>stability ≥70</code> 且 <code>carbon ≤45</code></td><td>STABLE</td></tr>
+      <tr><td class="k">A</td><td>成功轉型 <small>THE TRANSITION</small></td><td><code>score ≥65</code> 且 <code>risk ≤52</code> 且 <code>stability ≥60</code></td><td>FRAGILE</td></tr>
+      <tr><td class="k">B</td><td>勉強生存 <small>FRAGILE SURVIVAL</small></td><td><code>score ≥52</code> 且 <code>risk ≤70</code> 且 <code>stability ≥45</code></td><td>FRAGILE</td></tr>
+      <tr><td class="k">C</td><td>文明衰退 <small>THE LONG DECLINE</small></td><td>以上皆非（且未崩潰）</td><td>FRAGILE</td></tr>
+    </tbody>
+  </table></div>
+  <p class="tblcap">※ 資料來源：<code>engine.js → gradeFor(state, score)</code>；先判 F，再依序 S → A → B → C。分數本身只是一個門檻，須同時滿足風險／穩定度／碳排條件才會給高評價。</p>
+</section>
+
+<!-- ============================= 07 APPENDIX ============================= -->
+<section class="sec" id="appendix">
+  <div class="kicker">07 / DEVELOPER APPENDIX</div>
+  <h2 class="title">開發附錄：資料在哪、哪些數字互相影響</h2>
+  <p class="lede">要改文案、改數值、加欄位，先看這一章。遊戲沒有建置步驟：改完檔案重新整理即可。數值設定位於 <code>data.js</code>，規則在 <code>engine.js</code>，只碰 DOM 的邏輯在 <code>app.js</code>。</p>
+
+  <h3 class="title">7.1　檔案與資料流</h3>
+  <div class="tblwrap"><table>
+    <thead><tr><th>檔案</th><th>角色</th><th>你會在這裡找到</th></tr></thead>
+    <tbody>
+      <tr><td class="k">index.html</td><td>單頁骨架</td><td>頂部指標、phasebar、三個欄位、modalRoot、reportRoot、newsFlash，SVG icons；載入五個 JS（順序 mapdots → data → engine → charts → app）。</td></tr>
+      <tr><td class="k">js/data.js</td><td>純資料</td><td><code>window.GAME_DATA</code>：REGIONS、TECHS、TECH_CATS、POLICIES、REGION_ACTIONS、EVENTS、ENDINGS、PHASES、HEADLINES、EPIGRAPHS、INITIAL。</td></tr>
+      <tr><td class="k">js/engine.js</td><td>純規則（不碰 DOM）</td><td><code>window.Engine</code>：newGame、indicators、aggregateEffects、research、enactPolicy、investRegion、applyPhysics、eventInfo、resolveEvent、endYear、advisor、scoreState、report、counterfactuals…</td></tr>
+      <tr><td class="k">js/app.js</td><td>UI 控制器</td><td>render* 函式、事件/年度 modal 模板、鍵盤、存檔、音效、報告渲染。<code>state</code>／<code>ui</code> 是 closure 私有。</td></tr>
+      <tr><td class="k">js/charts.js</td><td>手寫 SVG 圖表</td><td><code>C.riskColor(risk)</code>、lineChart（帶 error band）、historyChart。</td></tr>
+      <tr><td class="k">js/mapdots.js</td><td>地圖資料</td><td><code>window.MAP_DOTS</code>：3,820 個 [x, y, regionIndex] 點。</td></tr>
+      <tr><td class="k">css/style.css</td><td>設計系統</td><td>色彩變數、佈局、媒體查詢、A4 列印樣式、各 modal 樣式。</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3 class="title">7.2　<code>state</code> 資料欄位</h3>
+  <div class="tblwrap"><table>
+    <thead><tr><th>欄位</th><th>型別 / 內容</th><th>備註</th></tr></thead>
+    <tbody>
+      <tr><td class="k">seed / rng / turnIndex</td><td>number</td><td>偽隨機種子（mulberry32）；turnIndex 每 endYear +1。events 的隨機 noise 用 seed + turnIndex + region index 算，所以同一個存檔重載結果相同。</td></tr>
+      <tr><td class="k">year</td><td>2026…2035</td><td>當前年度。</td></tr>
+      <tr><td class="k">ap / apMax</td><td>3 / 3</td><td>剩餘行動點；每年 endYear 後 reset。</td></tr>
+      <tr><td class="k">funds / research / cooperation</td><td>number</td><td>三種資源；初始 140 / 24 / 40。</td></tr>
+      <tr><td class="k">stability / carbon</td><td>number</td><td>文明穩定度、全球碳排壓力；初始 88 / 58。</td></tr>
+      <tr><td class="k">regions[id]</td><td>物件</td><td><code>id, risk, exposure, economy, preparedness, resilience, riskHistory[]</code>。risk／resilience／preparedness／economy 都 clamp 0–100；exposure 初始後不變。</td></tr>
+      <tr><td class="k">techs / policies</td><td>string[]</td><td>已購買的 tech id、重複可執行的 policy id（重複會出現多次，例如 summit）。</td></tr>
+      <tr><td class="k">flags</td><td>object</td><td>解鎖旗標：<code>foodReserve</code>（政策「全球糧食儲備」的 flags）、<code>geoDeployed</code>（2033 批准有限度部署時寫入）。事件選項的 <code>requiresPolicy</code> 讀的就是這兩個 key。</td></tr>
+      <tr><td class="k">stats</td><td>object</td><td><code>techSpend, regionSpend, policySpend, apSpent</code>；<code>techPurchases[]{id,year}</code>、<code>regionActions[]{region,id,year}</code>、<code>policyPurchases[]</code>、<code>events[]{id,choice,label,year,riskDelta,stabilityDelta}</code>。報告的投入領域／決策年表／緩解率讀這裡。</td></tr>
+      <tr><td class="k">history</td><td>snapshot[]</td><td>每年 endYear 推入一筆 snapshot（year、risk、resilience、stability、carbon、funds…）；十年曲線、最高風險年度用。</td></tr>
+      <tr><td class="k">log</td><td>物件[]</td><td>最新在前：<code>{type:'tech'|'policy'|'region'|'event'|'year', title, detail, year}</code>；最多 60 筆；底部 logline 顯示第 0 筆。</td></tr>
+      <tr><td class="k">currentEvent</td><td>id | null</td><td>待處理事件 id；非 null 時主按鈕變「處理年度事件」、右欄頂端顯示 EVENT PENDING banner。</td></tr>
+      <tr><td class="k">gameOver / collapse</td><td>boolean</td><td>2035 結算後、或崩潰時 gameOver=true；collapse 是崩潰旗標，gradeFor 直接回 F。</td></tr>
+      <tr><td class="k">ending</td><td>物件 | null</td><td>computeEnding 的輸出：grade/title/en/color/desc/score/parts/indicators/year/collapse。</td></tr>
+      <tr><td class="k">lastEventRegion</td><td>string | null</td><td>最近一次事件的 region（供後續用）。</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3 class="title">7.3　核心公式</h3>
+  <div class="codeblock">// 全域指標（engine.js → indicators）
+risk       = round1( Σ(region.risk × region.exposure) / Σ exposure )
+resilience = round1( avg(region.resilience) )
+stability  = round1(state.stability)
+carbon     = round1(state.carbon)
+
+// 分數（engine.js → scoreState）
+climate    = clamp(100 − risk × 1.2, 0, 100)
+carbonCtl  = clamp(100 − carbon, 0, 100)
+resilienceP= clamp(resilience, 0, 100)
+stabilityP = clamp(stability, 0, 100)
+penalty    = Σ over 6 regions: max(0, region.risk − 70) × 0.35
+score      = clamp( climate×0.36 + resilienceP×0.22 + stabilityP×0.24 + carbonCtl×0.18 − penalty, 0, 100 )
+
+// 每年物理（engine.js → applyPhysics；摘要）
+carbon += 2.2 + fx.perTurn.carbon
+for each region:
+  base       = 1.4 + carbon×0.03 + phasePressure + shock
+  mitigation = preparedness×0.035 + resilience×0.012 + cooperation×0.008
+  risk      += base − mitigation + (fx.perTurn.risk || 0) + noise
+  // noise：隨 seed/turn/區的固定偽亂數（±0.75）；deterministic 時 0
+stability += 0.4 + fx.perTurn.stability + (avg resilience − 55)×0.02
+           − max(0, risk − 42)×0.06 − max(0, carbon − 55)×0.02
+           − max(0, 55 − cooperation)×0.04</div>
+  <p class="tblcap">※ phasePressure = [0.3, 0.65, 1.0, 1.4][phaseIndex]；phase 0 = 2026–27、1 = 2028–29、2 = 2030–32、3 = 2033–35。以上只是速查，實際程式註解以 <code>engine.js</code> 為準。</p>
+
+  <h3 class="title">7.4　六區初始資料（<code>D.REGIONS</code>）</h3>
+  <div class="tblwrap"><table>
+    <thead><tr><th>區域</th><th>code</th><th>risk</th><th>exposure（人口暴露）</th><th>preparedness（防災）</th><th>resilience（韌性）</th><th>economy（經濟）</th><th>population</th></tr></thead>
+    <tbody>
+      <tr><td class="k">亞洲 ASIA</td><td class="n">AS</td><td class="n">46</td><td class="n">85</td><td class="n">42</td><td class="n">58</td><td class="n">72</td><td class="n">4.7B</td></tr>
+      <tr><td class="k">歐洲 EUROPE</td><td class="n">EU</td><td class="n">38</td><td class="n">62</td><td class="n">68</td><td class="n">66</td><td class="n">88</td><td class="n">0.75B</td></tr>
+      <tr><td class="k">非洲 AFRICA</td><td class="n">AF</td><td class="n">52</td><td class="n">78</td><td class="n">30</td><td class="n">44</td><td class="n">38</td><td class="n">1.4B</td></tr>
+      <tr><td class="k">北美洲 NORTH AMERICA</td><td class="n">NA</td><td class="n">41</td><td class="n">60</td><td class="n">62</td><td class="n">61</td><td class="n">92</td><td class="n">0.6B</td></tr>
+      <tr><td class="k">南美洲 SOUTH AMERICA</td><td class="n">SA</td><td class="n">44</td><td class="n">55</td><td class="n">40</td><td class="n">72</td><td class="n">52</td><td class="n">0.45B</td></tr>
+      <tr><td class="k">大洋洲 OCEANIA</td><td class="n">OC</td><td class="n">35</td><td class="n">38</td><td class="n">58</td><td class="n">63</td><td class="n">80</td><td class="n">0.045B</td></tr>
+    </tbody>
+  </table></div>
+  <p class="tblcap">初始全球風險 43.7、韌性 60.7＝上表以 exposure 加權／簡單平均的結果。<code>economy</code> 目前只被顯示、事件與投資修改，不進入計分；<code>exposure</code> 是加權用靜態權重。</p>
+
+  <h3 class="title">7.5　16 項科技、6 項政策、10 個事件</h3>
+  <div class="tblwrap"><table>
+    <thead><tr><th>科技分類</th><th>四項科技（<code>D.TECHS</code> 依解鎖順序）</th></tr></thead>
+    <tbody>
+      <tr><td class="k">◎ 氣候預測</td><td>衛星氣候監測 → AI 氣候模型 → 極端氣候早期預警 → 全球氣候數位孿生</td></tr>
+      <tr><td class="k">❖ 環境修復</td><td>森林復育 → 海洋生態保護 → 土壤碳封存 → 大規模生態復原</td></tr>
+      <tr><td class="k">↯ 能源革命</td><td>太陽能普及 → 風力發電 → 智慧電網 → 儲能技術突破</td></tr>
+      <tr><td class="k">⬢ 災害防禦</td><td>智慧防洪系統 → 城市降溫系統 → 水資源循環 → 全球防災網絡</td></tr>
+    </tbody>
+  </table></div>
+  <p class="small muted" style="margin-top:-16px">6 項全球政策（<code>D.POLICIES</code>）：碳定價機制、綠色振興方案、國際合作峰會、全球調適基金、全球糧食儲備、氣候移民安置計畫。各自的 cost／instant／perTurn／flags 在 data.js。</p>
+
+  <div class="tblwrap"><table>
+    <thead><tr><th>年</th><th>event id</th><th>標題</th><th>region</th></tr></thead>
+    <tbody>
+      <tr><td class="n">2026</td><td class="n">heat-asia</td><td>亞洲極端高溫警報</td><td>asia</td></tr>
+      <tr><td class="n">2027</td><td class="n">drought-europe</td><td>歐洲乾旱與電網壓力</td><td>europe</td></tr>
+      <tr><td class="n">2028</td><td class="n">fire-na</td><td>北美森林火災季</td><td>namerica</td></tr>
+      <tr><td class="n">2029</td><td class="n">water-africa</td><td>非洲水資源危機</td><td>africa</td></tr>
+      <tr><td class="n">2030</td><td class="n">amazon</td><td>亞馬遜雨林退化</td><td>samerica</td></tr>
+      <tr><td class="n">2031</td><td class="n">cyclone-oceania</td><td>大洋洲海岸風暴</td><td>oceania</td></tr>
+      <tr><td class="n">2032</td><td class="n">food-global</td><td>全球糧食價格震盪</td><td>global</td></tr>
+      <tr><td class="n">2033</td><td class="n">geoengineering</td><td>太陽輻射管理爭議</td><td>global</td></tr>
+      <tr><td class="n">2034</td><td class="n">permafrost</td><td>北極永凍土甲烷釋放</td><td>global</td></tr>
+      <tr><td class="n">2035</td><td class="n">final-summit</td><td>地球最後防線峰會</td><td>global</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3 class="title">7.6　年度結算的六句隨機小品語（<code>D.EPIGRAPHS</code>）</h3>
+  <p>年度結算視窗最底部的 <code>.summary-epigraph</code> 會用 <code>pickEpigraph()</code> 從這六句抽一句，相鄰兩次不重複。它們是畫面上的唯一一組隨機引語；結局 <code>ENDINGS[].quote</code> 已全部移除。</p>
+  <ol class="small" style="line-height:1.95">
+    <li>我們從風暴中來，也將在風暴中尋找出路</li>
+    <li>文明的偉大不在征服自然，而在學會與自然共存</li>
+    <li>明日的災難，往往始於今日未曾作出的決定</li>
+    <li>未來不是等待被揭曉的答案，而是等待被選擇的可能</li>
+    <li>我們無法選擇風暴何時到來，但能決定迎接它的，是一個怎樣的世界</li>
+    <li>縱使舊日世界走向終章，唯有薪火不曾熄滅</li>
+  </ol>
+</section>
+
+<!-- ============================= 08 CHANGELOG ============================= -->
+<section class="sec" id="changelog">
+  <div class="kicker">08 / CHANGELOG &amp; KNOWN ISSUES</div>
+  <h2 class="title">更新紀錄與仍待處理的事</h2>
+  <p class="lede">最後更新：2026-12-30。以下為現行版（GitHub Pages 已部署 <code>028e5ef</code>）的變更；測試時請以這份清單避免重複回報已修項目。</p>
+
+  <h3 class="title">已修正 / 已變更（2026-12-15）</h3>
+  <div class="tblwrap"><table>
+    <thead><tr><th>項目</th><th>以前</th><th>現在</th></tr></thead>
+    <tbody>
+      <tr><td class="k">perTurn.risk 符號</td><td>早期預警／儲能／生態復原的「每年風險 −x」被減兩次，實際上讓風險 +x。</td><td><code>applyPhysics()</code> 直接加 <code>fx.perTurn.risk</code>；三個科技真的每年降低風險。</td></tr>
+      <tr><td class="k">政策解鎖 flag</td><td>糧食儲備寫 <code>foodReserve</code> 但選項查 <code>food-reserve</code>；地球工程寫 <code>geoDeployed</code> 但查 <code>geo-deployed</code>；選項永遠鎖。</td><td><code>requiresPolicy</code> 對齊 <code>foodReserve</code>／<code>geoDeployed</code>；<code>optionAvailable</code> 也能從政策的 flags 找中文名。</td></tr>
+      <tr><td class="k">選項預估風險</td><td>只算 base×（1−total）+ penalty；漏掉選項的 global／effect 風險與 0.45 係數；全球事件也寫「預估區域風險」。</td><td><code>eventInfo()</code> 在 state 複本上呼叫同一段 <code>applyEventOption()</code>；顯示「預估全球／區域風險 ±N」，與實際結算一致。</td></tr>
+      <tr><td class="k">global.resilience</td><td>只處理 <code>resilienceAll</code>；2033 地球工程的 <code>resilience:−4</code> 被丟掉。</td><td>global 區塊套用 <code>g.resilience</code> 至六區；2032 的 +2 也一併恢復。</td></tr>
+      <tr><td class="k">鍵盤 1–4</td><td>用壓縮後的按鈕清單索引；2026 第一個選項被鎖時按 4 沒反應。</td><td><code>chooseEvent(Number(e.key)−1)</code> 直接對原始選項編號；鎖住的選項會 toast 原因。</td></tr>
+      <tr><td class="k">事件緩解率</td><td>風險變化 &lt;3 就算緩解；完全不作為路線也有 8/9＝89%。</td><td>只計選了具緩解效果選項的事件：完全不作為 0/9＝0%；積極路線 10/10。tooltip 已更新定義。</td></tr>
+      <tr><td class="k">結局引語</td><td>五個 ENDINGS 各有一個 quote，出現在報告標題下。</td><td><strong>全部移除</strong>（含 F 那句「警報響了十年…」）；<code>app.js</code> 的 blockquote 輸出也移除。</td></tr>
+      <tr><td class="k">年度結算小品語</td><td>無。</td><td>新增 <code>EPIGRAPHS</code> 六句 + <code>pickEpigraph()</code>；低調地在結算視窗最底部。</td></tr>
+      <tr><td class="k">預測卡信心度 chip</td><td>左側卡片有「信心度 低 ±14」小標籤。</td><td><strong>已移除</strong>（commit <code>028e5ef</code>）；只留數字、推演線與圖上的淡色誤差帶。相關 <code>.confidence</code> CSS 也刪了。</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3 class="title">仍未處理 / 已知事項（不要當成新 bug）</h3>
+  <div class="callout warn">
+    <b>AI 顧問的「五年情境推演」文字：</b>回傳的 bullet 仍寫「不確定性：${confidence}」（confidence 低＝缺乏技術），語意倒反。影響 <code>advisor()</code> 的 future 分支；<b>未修</b>。<br><br>
+    <b>信心度門檻不一致：</b><code>forecastBand().label</code> 用 <code>conf &gt; 0.7 → 高；&gt;0.35 → 中</code>，<code>advisor()</code> 用 <code>fx.forecast ≥ 3 → 高；≥1 → 中</code>。左側顯示 label 的 chip 已移除，所以目前畫面上不會同時看到；但兩份定義仍在 engine。<br><br>
+    <b>economy 是展示數值：</b>六區的 <code>economy</code> 會隨事件／投資改變，但沒有進任何分數或年度公式。<br><br>
+    <b>#resourcesMini：</b><code>index.html</code> 有空的 <code>.right-footer &gt; #resourcesMini</code>，CSS 也有樣式，但沒有 JS 會寫入它（目前永遠是空的）。<br><br>
+    <b>數值為虛構：</b>所有平衡值、事件台詞、advisor 回答都是設計產物，不是真實氣候資料或真實 LLM 輸出。
+  </div>
+
+  <h3 class="title">操作快速對照</h3>
+  <div class="tblwrap"><table>
+    <thead><tr><th>操作</th><th>結果</th></tr></thead>
+    <tbody>
+      <tr><td class="k">點地圖區域 / 區域風險條</td><td>選取該區，並把右欄切到「區域」分頁。</td></tr>
+      <tr><td class="k">右欄分頁「科技／政策／區域」</td><td>切換 <code>ui.tab</code> 並重繪 <code>#rightBody</code>；分頁內保有各自捲動位置（resetScroll 時歸零）。</td></tr>
+      <tr><td class="k">事件選項 或鍵盤 <code>1</code>–<code>4</code></td><td>選該原始編號選項；不可用則 toast 原因；可用則執行並顯示結果 modal。</td></tr>
+      <tr><td class="k"><code>Esc</code></td><td>先關報告（若開著）；再關目前 modal。</td></tr>
+      <tr><td class="k">右上 ? / ✦ / 喇叭 / ▤</td><td>任務簡報／AI 顧問／音效開關／重新開始確認。</td></tr>
+      <tr><td class="k">年度結算按鈕</td><td>「處理 YYYY 年度事件」或「進入 YYYY 年」，關閉結算後推進。</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3 class="title">檔案與文件</h3>
+  <ul class="small muted" style="line-height:2">
+    <li>線上遊戲：<a href="https://timimt.github.io/climate-inc/">timimt.github.io/climate-inc</a></li>
+    <li>本文件：<code>CLIMATE-INC_內部文件/index.html</code>；所有截圖在同層 <code>img/</code>。</li>
+    <li>說明書：<code>README.md</code>（玩法概覽、設計重點、課程資訊）。</li>
+    <li>期末展示：<code>CLIMATE-INC-期末展示.pptx</code>、<code>期末展示_講稿與腳本.md</code>。</li>
+  </ul>
+</section>
+
+<div class="pagefoot">
+  <span class="big">CLIMATE INC. // INTERNAL FIELD GUIDE // 2026.12.30</span><br>
+  本文件由專案原始碼、實際 headless Chrome 畫面與 engine 試算整理。截圖皆為真實渲染，不是設計示意圖。<br>
+  範圍：欄位說明與玩法參考 — 不是玩家對外宣傳文案。數值與 AI 顧問為遊戲設計，非真實氣候觀測或預測。
+</div>
+</div><!-- /.wrap -->
+</main>
+
+<dialog id="lightbox" aria-label="放大截圖">
+  <div class="ibox">
+    <button class="lb-x" type="button">關閉 Esc</button>
+    <img id="lbImg" src="" alt="">
+    <div class="lbcaption" id="lbCap"></div>
+  </div>
+</dialog>
+
+<script>
+(function(){
+  'use strict';
+  // reading progress + active TOC
+  var links = Array.prototype.slice.call(document.querySelectorAll('.toc a'));
+  var secs = links.map(function(a){ return document.querySelector(a.getAttribute('href')); }).filter(Boolean);
+  var bar = document.querySelector('.readbar i');
+  function onScroll(){
+    var y = window.scrollY + Math.min(window.innerHeight * 0.28, 190);
+    var cur = 0;
+    secs.forEach(function(s,i){ if (s.offsetTop <= y) cur = i; });
+    links.forEach(function(l,i){ l.classList.toggle('active', i === cur); });
+    if (bar) {
+      var max = document.documentElement.scrollHeight - window.innerHeight;
+      bar.style.width = (max > 0 ? Math.min(100, (window.scrollY / max) * 100) : 0) + '%';
+    }
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  window.addEventListener('resize', onScroll);
+  onScroll();
+
+  // pin toggle
+  document.querySelectorAll('[data-pin-toggle]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var fig = btn.closest('figure');
+      var off = fig.classList.toggle('pins-off');
+      btn.textContent = off ? '顯示編號' : '隱藏編號';
+      btn.setAttribute('aria-pressed', String(off));
+    });
+  });
+
+  // print
+  document.querySelectorAll('[data-print]').forEach(function(b){
+    b.addEventListener('click', function(){ window.print(); });
+  });
+
+  // lightbox
+  var lb = document.getElementById('lightbox');
+  var lbImg = document.getElementById('lbImg');
+  var lbCap = document.getElementById('lbCap');
+  document.querySelectorAll('.shot img').forEach(function(img){
+    img.setAttribute('title', '點擊放大');
+    img.addEventListener('click', function(){
+      lbImg.src = img.currentSrc || img.src;
+      lbImg.alt = img.alt || '';
+      var fig = img.closest('figure');
+      var cap = fig && fig.querySelector('figcaption');
+      lbCap.textContent = cap ? cap.textContent.trim().replace(/\s+/g,' ').slice(0, 140) : '';
+      if (typeof lb.showModal === 'function') lb.showModal(); else window.open(lbImg.src, '_blank');
+    });
+  });
+  if (lb) {
+    lb.addEventListener('click', function(e){
+      if (e.target === lb || e.target.classList.contains('lb-x')) lb.close();
+    });
+  }
+})();
+</script>
+</body>
+</html>
